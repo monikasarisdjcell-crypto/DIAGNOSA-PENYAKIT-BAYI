@@ -52,6 +52,33 @@ st.markdown(
             font-size: 0.88rem;
             margin-bottom: 14px;
         }
+        .kartu-pertanyaan {
+            background-color: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-top: 8px;
+            margin-bottom: 10px;
+            color: #052e16 !important;
+        }
+        .header-pertanyaan {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-weight: 700;
+            color: #166534 !important;
+        }
+        .badge-pertanyaan {
+            background-color: #dcfce7;
+            border: 1px solid #4ade80;
+            color: #14532d !important;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
         div.stButton > button,
         div.stFormSubmitButton > button {
             background-color: #15803d;
@@ -96,6 +123,7 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
 # ---------- Data Cadangan Sesuai Dokumen ----------
 PENYAKIT_BAWAAN = {
     "P01": {
@@ -200,6 +228,18 @@ RULE_BAWAAN = [
     ("R08", "P08", "G34", 0.5), ("R08", "P08", "G35", 0.6),
 ]
 
+# Tanda bahaya yang relevan dengan penyakit terpilih
+TB_PER_PENYAKIT = {
+    "P01": ["TB01", "TB02", "TB04"],
+    "P02": ["TB02", "TB03", "TB04"],
+    "P03": ["TB02", "TB04"],
+    "P04": ["TB02", "TB04"],
+    "P05": ["TB02", "TB04"],
+    "P06": ["TB02", "TB04"],
+    "P07": ["TB04"],
+    "P08": ["TB04", "TB05", "TB06", "TB07", "TB08"],
+}
+
 
 @st.cache_data
 def muat():
@@ -293,6 +333,14 @@ def format_usia(nilai):
     return f"{angka} bulan"
 
 
+def daftar_tb_aktif(kode_penyakit):
+    """Kembalikan dict {kode_tb: teks} sesuai penyakit terpilih."""
+    if not kode_penyakit or kode_penyakit == "SEMUA":
+        return PERTANYAAN_TANDA_BAHAYA
+    kode_terpilih = TB_PER_PENYAKIT.get(kode_penyakit, list(PERTANYAAN_TANDA_BAHAYA.keys()))
+    return {k: PERTANYAAN_TANDA_BAHAYA[k] for k in kode_terpilih if k in PERTANYAAN_TANDA_BAHAYA}
+
+
 def susun_antrian_penyakit(kode_penyakit):
     """Ambil daftar kode gejala sesuai penyakit yang dipilih pada rule base."""
     if kode_penyakit == "SEMUA":
@@ -323,6 +371,11 @@ def reset():
         s[f"tb_{kode}"] = False
 
 
+def keluar_konsultasi():
+    """Keluar dari sesi konsultasi aktif dan kembali ke halaman awal."""
+    reset()
+
+
 def tambah(peran, teks):
     st.session_state.pesan.append((peran, teks))
 
@@ -351,11 +404,13 @@ def pilih_penyakit(kode):
     s = st.session_state
     s.kode_penyakit = kode
     s.jawaban = {}
+    for k in PERTANYAAN_TANDA_BAHAYA:
+        s[f"tb_{k}"] = False
     label = "Semua Penyakit" if kode == "SEMUA" else NAMA[kode]
     tambah("user", f"Pilih Penyakit: **{label}**")
     tambah(
         "assistant",
-        "Sebelum mulai tanya gejala, centang **tanda bahaya** jika ada pada bayi, "
+        f"Sebelum mulai tanya gejala untuk **{label}**, centang **tanda bahaya** jika ada pada bayi, "
         "atau langsung tekan **Lanjut**.",
     )
     s.tahap = "tb"
@@ -363,8 +418,9 @@ def pilih_penyakit(kode):
 
 def kirim_tb():
     s = st.session_state
-    s.tb = {k: bool(s.get(f"tb_{k}", False)) for k in PERTANYAAN_TANDA_BAHAYA}
-    dipilih = [PERTANYAAN_TANDA_BAHAYA[k] for k, v in s.tb.items() if v]
+    tb_aktif = daftar_tb_aktif(s.kode_penyakit)
+    s.tb = {k: bool(s.get(f"tb_{k}", False)) for k in tb_aktif}
+    dipilih = [tb_aktif[k] for k, v in s.tb.items() if v]
     tambah("user", "Tanda bahaya: " + ("; ".join(dipilih) if dipilih else "tidak ada"))
 
     darurat = [p for t, p in cek_tanda_bahaya(s.usia, {}, s.tb) if t == "darurat"]
@@ -511,18 +567,42 @@ elif s.tahap == "pilih_penyakit":
         args=("SEMUA",),
         use_container_width=True,
     )
-    st.button("↩ Kembali ke Login", on_click=reset, use_container_width=True)
+    st.button("Exit", key="btn_exit_pilih_penyakit", on_click=keluar_konsultasi, use_container_width=True)
 
 elif s.tahap == "tb":
+    tb_aktif = daftar_tb_aktif(s.kode_penyakit)
+    label_p = "Semua Penyakit" if s.kode_penyakit == "SEMUA" else NAMA.get(s.kode_penyakit, "")
+    st.markdown(
+        f'<div class="kartu-pertanyaan">'
+        f'<div class="header-pertanyaan"><span>Tanda Bahaya — {label_p}</span>'
+        f'<span class="badge-pertanyaan">Tahap Awal</span></div>'
+        f'Centang kondisi tanda bahaya yang muncul pada bayi sesuai penyakit yang dipilih.</div>',
+        unsafe_allow_html=True,
+    )
+    st.button("Exit", key="btn_exit_tb_atas", on_click=keluar_konsultasi, use_container_width=True)
     with st.form("form_tb"):
-        for kode, teks in PERTANYAAN_TANDA_BAHAYA.items():
+        for kode, teks in tb_aktif.items():
             st.checkbox(teks, key=f"tb_{kode}")
         st.form_submit_button("Lanjut ke Pertanyaan Gejala", on_click=kirim_tb, use_container_width=True)
+    st.button("Exit", key="btn_exit_tb_bawah", on_click=keluar_konsultasi, use_container_width=True)
 
 elif s.tahap == "tanya":
+    kode_g = s.antrian[s.idx]
+    label_p = "Semua Penyakit" if s.kode_penyakit == "SEMUA" else NAMA.get(s.kode_penyakit, "")
+    st.markdown(
+        f'<div class="kartu-pertanyaan">'
+        f'<div class="header-pertanyaan"><span>Pertanyaan Gejala — {label_p}</span>'
+        f'<span class="badge-pertanyaan">{s.idx + 1} / {len(s.antrian)}</span></div>'
+        f'Pilih tingkat keyakinan jawaban Anda untuk pertanyaan di atas.</div>',
+        unsafe_allow_html=True,
+    )
+    st.button("Exit", key=f"btn_exit_atas_{s.idx}", on_click=keluar_konsultasi, use_container_width=True)
+
     pilihan = ["Ya", "Ragu-ragu", "Tidak"]
     for kolom, p in zip(st.columns(len(pilihan)), pilihan):
         kolom.button(p, key=f"btn_j_{s.idx}_{p}", on_click=jawab, args=(p,), use_container_width=True)
+
+    st.button("Exit", key=f"btn_exit_bawah_{s.idx}", on_click=keluar_konsultasi, use_container_width=True)
 
 else:  # hasil
     with st.expander("Lihat rincian perhitungan Certainty Factor"):
@@ -537,3 +617,4 @@ else:  # hasil
 
     st.button("Ya, lanjut", key="btn_lanjut_ya", on_click=lanjut_konsultasi, use_container_width=True)
     st.button("Tidak, selesai", key="btn_lanjut_tidak", on_click=reset, use_container_width=True)
+    st.button("Exit", key="btn_exit_hasil", on_click=keluar_konsultasi, use_container_width=True)
