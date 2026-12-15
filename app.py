@@ -1,10 +1,7 @@
-"""Chatbot sistem pakar diagnosa penyakit bayi (Streamlit), tampilan hijau.
+"""Chatbot sistem pakar diagnosa penyakit bayi (Streamlit).
 
-Alur: Login -> Menu keluhan -> Tanda bahaya -> Tanya gejala -> Hasil -> Lanjut/selesai
 Jalankan: streamlit run app.py
 """
-from html import escape
-
 import pandas as pd
 import streamlit as st
 
@@ -17,76 +14,70 @@ from inferensi import (
     pilih_hasil,
 )
 
-st.set_page_config(page_title="Bayi Sehat Care", page_icon="👶", layout="centered")
+st.set_page_config(
+    page_title="Chatbot Pakar Penyakit Bayi",
+    page_icon="👶",
+    layout="centered",
+)
 
-# ---------- tema hijau ----------
-HIJAU = "#2e9e5b"
-HIJAU_TUA = "#1f7a43"
-HIJAU_MUDA = "#e3f4ea"
-GARIS = "#cfe5d8"
-MERAH = "#d9534f"
-
-CSS = """
-<style>
-#MainMenu, footer {visibility: hidden;}
-.block-container {max-width: 540px; padding-top: 1.5rem; padding-bottom: 3rem;}
-
-/* tombol hijau selebar kolom */
-.stButton button, .stFormSubmitButton button,
-div[data-testid="stFormSubmitButton"] button {
-    width: 100%; background: %HIJAU% !important; border: none !important;
-    border-radius: 6px; padding: .6rem 1rem; min-height: 2.6rem;
-}
-.stButton button p, .stFormSubmitButton button p,
-div[data-testid="stFormSubmitButton"] button p {
-    color: #fff !important; font-weight: 600; font-size: .85rem; letter-spacing: .03em;
-}
-.stButton button:hover, .stFormSubmitButton button:hover,
-div[data-testid="stFormSubmitButton"] button:hover {background: %TUA% !important;}
-.st-key-kembali_login button {background: %TUA% !important;}
-.st-key-keluar button {background: %MERAH% !important;}
-
-/* kotak form */
-div[data-testid="stForm"] {border: 1px solid %GARIS%; border-radius: 10px;}
-
-/* bilah judul */
-.app-bar {
-    background: %HIJAU%; color: #fff; padding: .7rem 1rem; border-radius: 8px;
-    margin-bottom: .9rem; display: flex; justify-content: space-between;
-    align-items: center; gap: .6rem;
-}
-.app-bar b {font-size: 1.05rem;}
-.app-bar small {font-size: .7rem; opacity: .92; text-align: right;}
-
-/* logo dan salam di halaman login */
-.logo {text-align: center; font-size: 2.8rem; line-height: 1.1; margin-top: .4rem;}
-.logo-teks {text-align: center; font-size: 1.9rem; font-weight: 700; color: %HIJAU%;}
-.logo-teks span {font-weight: 300; color: %TUA%; font-style: italic;}
-.salam {text-align: center; font-weight: 700; margin: .4rem 0 1rem; font-size: 1.15rem;}
-
-/* gelembung chat: bot di kiri, pengguna di kanan */
-div[class*="st-key-bot_"] {
-    background: %MUDA%; border-radius: 10px; padding: .6rem .9rem;
-    margin: .35rem 0; width: 90%; font-size: .92rem;
-}
-div[class*="st-key-user_"] {
-    background: #fff; border: 1px solid %GARIS%; border-right: 5px solid %HIJAU%;
-    border-radius: 10px; padding: .5rem .9rem; margin: .35rem 0 .35rem auto;
-    width: fit-content; max-width: 85%; font-size: .92rem; text-align: right;
-}
-div[class*="st-key-bot_"] p, div[class*="st-key-user_"] p {margin: 0 0 .4rem;}
-div[class*="st-key-bot_"] p:last-child, div[class*="st-key-user_"] p:last-child {margin: 0;}
-</style>
-"""
-for token, nilai in {
-    "%HIJAU%": HIJAU, "%TUA%": HIJAU_TUA, "%MUDA%": HIJAU_MUDA,
-    "%GARIS%": GARIS, "%MERAH%": MERAH,
-}.items():
-    CSS = CSS.replace(token, nilai)
-st.markdown(CSS, unsafe_allow_html=True)
+# ---------- Tema Hijau & Styling ----------
+st.markdown(
+    """
+    <style>
+        .header-hijau {
+            background: linear-gradient(135deg, #1b7a43 0%, #2ea85d 100%);
+            color: #ffffff;
+            padding: 16px 20px;
+            border-radius: 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 3px 10px rgba(27, 122, 67, 0.16);
+        }
+        .header-hijau h1 {
+            color: #ffffff;
+            font-size: 1.45rem;
+            margin: 0 0 4px 0;
+        }
+        .header-hijau p {
+            color: #e8f8ee;
+            margin: 0;
+            font-size: 0.88rem;
+        }
+        .info-pasien {
+            background-color: #eefaf2;
+            border: 1px solid #b7e4c7;
+            color: #14532d;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            margin-bottom: 14px;
+        }
+        div.stButton > button,
+        div.stFormSubmitButton > button {
+            background-color: #1f8a4c;
+            color: #ffffff;
+            border: 1px solid #19733f;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+        div.stButton > button:hover,
+        div.stFormSubmitButton > button:hover {
+            background-color: #166838;
+            color: #ffffff;
+            border-color: #166838;
+        }
+        [data-testid="stChatMessage"] {
+            background-color: #f4fbf6;
+            border: 1px solid #d8f3dc;
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
-# ---------- basis pengetahuan ----------
 @st.cache_data
 def muat():
     return muat_data()
@@ -95,131 +86,123 @@ def muat():
 gejala, penyakit, rule = muat()
 NAMA = dict(zip(penyakit["kode"], penyakit["nama"]))
 DATA_PENYAKIT = penyakit.set_index("kode").to_dict("index")
-URUT_GEJALA = list(gejala["kode"])
 
-# Menu keluhan: penyakit yang dicek, pertanyaan tanda bahaya, dan gejala tambahan
-MENU = {
-    "BATUK PILEK": {"penyakit": ["P01"], "tb": ["TB01", "TB02", "TB03", "TB04"], "extra": []},
-    "DEMAM": {"penyakit": ["P02"], "tb": ["TB01", "TB02", "TB03", "TB04"], "extra": ["G05"]},
-    "DIARE DAN SEMBELIT": {"penyakit": ["P03", "P06"], "tb": ["TB02", "TB04"], "extra": []},
-    "RUAM POPOK DAN BIANG KERINGAT": {"penyakit": ["P04", "P05"], "tb": ["TB02", "TB04"], "extra": []},
-    "SARIAWAN JAMUR": {"penyakit": ["P07"], "tb": ["TB02", "TB04"], "extra": []},
-    "BAYI KUNING": {
-        "penyakit": ["P08"],
-        "tb": ["TB02", "TB04", "TB05", "TB06", "TB07", "TB08"],
-        "extra": ["G06"],
-    },
+KATEGORI = ["Pernapasan", "Pencernaan", "Kulit", "Mulut", "Kuning"]
+LABEL_KATEGORI = {
+    "Pernapasan": "pernapasan (batuk, pilek, bersin)",
+    "Pencernaan": "pencernaan (BAB, perut, muntah)",
+    "Kulit": "pada kulit (ruam, bintik, area popok)",
+    "Mulut": "di mulut (bercak putih, sulit menyusu)",
+    "Kuning": "kulit atau mata tampak kuning",
 }
 
-
-def gejala_menu(nama_menu):
-    """Gejala yang ditanyakan = semua gejala pada aturan penyakit menu + gejala tambahan."""
-    m = MENU[nama_menu]
-    kode = set(rule.loc[rule["penyakit"].isin(m["penyakit"]), "gejala"]) | set(m["extra"])
-    return [k for k in URUT_GEJALA if k in kode]
-
-
-def pct(nilai):
-    return f"{nilai * 100:.1f}".replace(".", ",") + "%"
+SAPAAN = (
+    "Halo! Saya chatbot pakar yang membantu memberi **informasi awal** tentang "
+    "penyakit umum pada bayi. Hasilnya bukan pengganti pemeriksaan dokter.\n\n"
+    "Silakan isi data pasien terlebih dahulu untuk memulai konsultasi."
+)
 
 
-# ---------- state dan alur ----------
-def reset_semua():
+def langkah_gejala(kategori):
+    return [("gejala", k) for k in gejala.loc[gejala["kategori"] == kategori, "kode"]]
+
+
+def susun_antrian_penyakit(kode_penyakit):
+    """Susun daftar pertanyaan gejala khusus untuk penyakit terpilih (sesuai rule_base.csv)."""
+    if not kode_penyakit or kode_penyakit == "SEMUA":
+        return langkah_gejala("Umum") + [("saring", k) for k in KATEGORI]
+
+    # Kolom di rule_base.csv sesuai inferensi.py: 'penyakit' dan 'gejala'
+    terkait = (
+        rule.loc[rule["penyakit"] == kode_penyakit, "gejala"]
+        .dropna()
+        .astype(str)
+        .unique()
+        .tolist()
+    )
+    if not terkait:
+        return langkah_gejala("Umum") + [("saring", k) for k in KATEGORI]
+
+    urutan_kode = [k for k in gejala["kode"] if k in terkait]
+    return [("gejala", k) for k in urutan_kode]
+
+
+# ---------- state dan alur percakapan ----------
+def reset():
     s = st.session_state
-    s.tahap = "login"
-    s.nama = ""
-    s.bayi = ""
+    s.pesan = [("assistant", SAPAAN)]
+    s.tahap = "profil"
+    s.nama_bayi = ""
     s.usia = 0
-    s.error_login = False
-    s.menu = None
-    s.pesan = []
+    s.kode_penyakit = None
     s.tb = {}
     s.jawaban = {}
     s.antrian = []
     s.idx = 0
-    s.skor_menu = {}
     s.input_nama = ""
-    s.input_bayi = ""
     s.input_usia = 0
-
-
-def ke_menu():
-    s = st.session_state
-    s.tahap = "menu"
-    s.menu = None
-    s.pesan = []
-    s.tb = {}
-    s.jawaban = {}
-    s.antrian = []
-    s.idx = 0
-
-
-def ke_login():
-    st.session_state.tahap = "login"
-
-
-def masuk():
-    s = st.session_state
-    nama = s.input_nama.strip()
-    if not nama:
-        s.error_login = True
-        return
-    s.error_login = False
-    s.nama = nama
-    s.bayi = s.input_bayi.strip()
-    s.usia = int(s.input_usia)
-    ke_menu()
-
-
-def keluar():
-    st.session_state.tahap = "keluar"
+    for kode in PERTANYAAN_TANDA_BAHAYA:
+        s[f"tb_{kode}"] = False
 
 
 def tambah(peran, teks):
     st.session_state.pesan.append((peran, teks))
 
 
-def pilih_menu(nama_menu):
+def teks_pertanyaan(langkah):
+    jenis, nilai = langkah
+    if jenis == "gejala":
+        dasar = gejala.loc[gejala["kode"] == nilai, "pertanyaan"].iloc[0]
+        if st.session_state.kode_penyakit and st.session_state.kode_penyakit != "SEMUA":
+            nama_p = NAMA.get(st.session_state.kode_penyakit, "")
+            return f"**[{nama_p}]** {dasar}"
+        return dasar
+    return f"Apakah bayi memiliki keluhan {LABEL_KATEGORI[nilai]}?"
+
+
+def kirim_profil():
     s = st.session_state
-    s.menu = nama_menu
-    s.tb = {}
+    s.nama_bayi = s.input_nama.strip() or "Bayi"
+    s.usia = int(s.input_usia)
+    usia_teks = "di bawah 1 bulan" if s.usia == 0 else f"{s.usia} bulan"
+    tambah("user", f"Nama Pasien: **{s.nama_bayi}** | Usia: **{usia_teks}**")
+    tambah("assistant", "Silakan pilih penyakit atau keluhan utama yang ingin dikonsultasikan:")
+    s.tahap = "pilih_penyakit"
+
+
+def pilih_penyakit(kode):
+    s = st.session_state
+    s.kode_penyakit = kode
     s.jawaban = {}
-    for kode in PERTANYAAN_TANDA_BAHAYA:
-        s[f"tb_{kode}"] = False
-    s.pesan = [
-        ("user", nama_menu.capitalize()),
-        (
-            "assistant",
-            f"Baik, kita periksa keluhan **{nama_menu.lower()}**. "
-            "Apakah bayi mengalami salah satu **tanda bahaya** berikut? "
-            "Centang yang sesuai, atau langsung tekan Lanjut jika tidak ada.",
-        ),
-    ]
+    label = "Semua Kemungkinan Penyakit" if kode == "SEMUA" else NAMA[kode]
+    tambah("user", f"Pilih Konsultasi: **{label}**")
+    tambah(
+        "assistant",
+        "Sebelum menjawab pertanyaan gejala, apakah bayi mengalami salah satu **tanda bahaya** berikut? "
+        "Centang jika ada, atau langsung tekan **Lanjut**.",
+    )
     s.tahap = "tb"
 
 
 def kirim_tb():
     s = st.session_state
-    kode_tb = MENU[s.menu]["tb"]
-    s.tb = {k: bool(s.get(f"tb_{k}", False)) for k in kode_tb}
+    s.tb = {k: bool(s.get(f"tb_{k}", False)) for k in PERTANYAAN_TANDA_BAHAYA}
     dipilih = [PERTANYAAN_TANDA_BAHAYA[k] for k, v in s.tb.items() if v]
-    tambah("user", "; ".join(dipilih) if dipilih else "Tidak ada")
-    if [p for t, p in cek_tanda_bahaya(s.usia, {}, s.tb) if t == "darurat"]:
+    tambah("user", "Tanda bahaya: " + ("; ".join(dipilih) if dipilih else "tidak ada"))
+
+    darurat = [p for t, p in cek_tanda_bahaya(s.usia, {}, s.tb) if t == "darurat"]
+    if darurat:
         tambah(
             "assistant",
-            "**Peringatan:** kondisi yang Anda centang termasuk tanda bahaya. "
-            "Sebaiknya segera bawa bayi ke fasilitas kesehatan atau IGD, tidak perlu menunggu hasil chatbot ini. "
-            "Jika ingin, kita tetap lanjutkan pertanyaan berikut.",
+            "**Peringatan Darurat:** kondisi yang Anda centang termasuk tanda bahaya. "
+            "Sebaiknya segera bawa bayi ke fasilitas kesehatan atau IGD tanpa menunggu hasil chatbot ini.",
         )
-    tambah("assistant", "Sekarang saya tanyakan beberapa gejala. Jawab sesuai kondisi bayi saat ini.")
-    s.antrian = gejala_menu(s.menu)
+
+    tambah("assistant", "Jawab pertanyaan gejala berikut sesuai kondisi bayi saat ini:")
+    s.antrian = susun_antrian_penyakit(s.kode_penyakit)
     s.idx = 0
     s.tahap = "tanya"
     tanya_berikutnya()
-
-
-def pertanyaan(kode):
-    return gejala.loc[gejala["kode"] == kode, "pertanyaan"].iloc[0]
 
 
 def tanya_berikutnya():
@@ -227,25 +210,29 @@ def tanya_berikutnya():
     if s.idx >= len(s.antrian):
         selesai()
     else:
-        tambah("assistant", pertanyaan(s.antrian[s.idx]))
+        tambah("assistant", teks_pertanyaan(s.antrian[s.idx]))
 
 
 def jawab(pilihan):
     s = st.session_state
+    jenis, nilai = s.antrian[s.idx]
     tambah("user", pilihan)
-    s.jawaban[s.antrian[s.idx]] = CF_USER[pilihan]
+    if jenis == "gejala":
+        s.jawaban[nilai] = CF_USER.get(pilihan, 0.0)
+    elif pilihan == "Ya":
+        s.antrian[s.idx + 1 : s.idx + 1] = langkah_gejala(nilai)
     s.idx += 1
     tanya_berikutnya()
 
 
 def selesai():
     s = st.session_state
-    semua = hitung_cf(s.jawaban, rule)
-    s.skor_menu = {k: v for k, v in semua.items() if k in MENU[s.menu]["penyakit"]}
-    terpilih = pilih_hasil(s.skor_menu)
+    skor = hitung_cf(s.jawaban, rule)
+    terpilih = pilih_hasil(skor)
     peringatan = cek_tanda_bahaya(s.usia, s.jawaban, s.tb)
+    s.skor = skor
     tambah("assistant", susun_laporan(terpilih, peringatan))
-    tambah("assistant", "Apakah Anda ingin konsultasi permasalahan lain?")
+    tambah("assistant", "Apakah Anda ingin melakukan konsultasi untuk penyakit atau keluhan lain?")
     s.tahap = "hasil"
 
 
@@ -254,20 +241,20 @@ def susun_laporan(terpilih, peringatan):
     if peringatan:
         baris = ["**Tanda bahaya yang terdeteksi:**"]
         for tingkat, pesan in peringatan:
-            aksi = "Segera ke fasilitas kesehatan/IGD" if tingkat == "darurat" else "Periksakan ke dokter"
-            baris.append(f"- {pesan} ({aksi})")
+            awal = "Segera ke fasilitas kesehatan/IGD" if tingkat == "darurat" else "Periksakan ke dokter"
+            baris.append(f"- {pesan} ({awal})")
         bagian.append("\n".join(baris))
 
     if not terpilih:
         bagian.append(
-            "**Hasil:** gejala yang Anda sebutkan belum cukup untuk menyimpulkan penyakit tertentu. "
-            "Jika bayi tampak tidak sehat, sebaiknya konsultasikan ke tenaga kesehatan."
+            "**Hasil Analisa:** Gejala yang Anda pilih belum cukup untuk menyimpulkan penyakit tertentu "
+            "(nilai keyakinan di bawah 50%). Jika bayi tampak tidak sehat, sebaiknya konsultasikan ke dokter."
         )
     else:
         kode, cf = terpilih[0]
-        baris = [f"**Kemungkinan terbesar: {NAMA[kode]} ({pct(cf)})**"]
+        baris = [f"**Kemungkinan Terbesar: {NAMA[kode]} ({cf * 100:.1f}%)**"]
         if len(terpilih) > 1:
-            lain = ", ".join(f"{NAMA[k]} ({pct(v)})" for k, v in terpilih[1:])
+            lain = ", ".join(f"{NAMA[k]} ({v * 100:.1f}%)" for k, v in terpilih[1:])
             baris.append(f"Kemungkinan lain: {lain}.")
         baris.append(f"\n{DATA_PENYAKIT[kode]['deskripsi']}")
         baris.append(f"\n**Saran penanganan awal:** {DATA_PENYAKIT[kode]['saran']}")
@@ -280,86 +267,38 @@ def susun_laporan(terpilih, peringatan):
     return "\n\n".join(bagian)
 
 
-# ---------- komponen tampilan ----------
-def bar(judul, info=""):
-    st.markdown(
-        f'<div class="app-bar"><b>{escape(judul)}</b><small>{info}</small></div>',
-        unsafe_allow_html=True,
-    )
-
-
-def info_pengguna():
+def lanjut_konsultasi_lain():
     s = st.session_state
-    usia = "di bawah 1 bln" if s.usia == 0 else f"{s.usia} bln"
-    return f"{escape(s.nama)} | Bayi {escape(s.bayi or '-')} ({usia})"
-
-
-def tampil_pesan():
-    for i, (peran, teks) in enumerate(st.session_state.pesan):
-        with st.container(key=f"{'bot' if peran == 'assistant' else 'user'}_{i}"):
-            st.markdown(teks)
+    s.jawaban = {}
+    s.antrian = []
+    s.idx = 0
+    s.kode_penyakit = None
+    tambah("user", "Ya, lanjut")
+    tambah("assistant", "Silakan pilih penyakit lain yang ingin dikonsultasikan:")
+    s.tahap = "pilih_penyakit"
 
 
 if "tahap" not in st.session_state:
-    reset_semua()
+    reset()
 s = st.session_state
 
-# ---------- halaman ----------
-if s.tahap == "login":
-    st.markdown('<div class="logo">👶</div>', unsafe_allow_html=True)
-    st.markdown('<div class="logo-teks">Bayi Sehat <span>Care</span></div>', unsafe_allow_html=True)
-    st.markdown('<div class="salam">Selamat Datang</div>', unsafe_allow_html=True)
-    with st.form("form_login"):
-        st.text_input("Nama orang tua", key="input_nama", placeholder="Contoh: Ibu Sari")
-        st.text_input("Nama bayi (opsional)", key="input_bayi")
-        st.number_input(
-            "Usia bayi (bulan, isi 0 jika di bawah 1 bulan)",
-            min_value=0, max_value=12, step=1, key="input_usia",
-        )
-        st.form_submit_button("MULAI KONSULTASI", on_click=masuk)
-    if s.error_login:
-        st.error("Nama orang tua wajib diisi.")
-    st.caption("Informasi awal berbasis sistem pakar (Certainty Factor), bukan pengganti pemeriksaan dokter.")
+# ---------- Tampilan Antarmuka ----------
+st.markdown(
+    """
+    <div class="header-hijau">
+        <h1>👶 Konsultasi Pakar Penyakit Bayi</h1>
+        <p>Sistem Pakar Diagnosis Awal dengan Metode Forward Chaining & Certainty Factor</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
-elif s.tahap == "menu":
-    bar("Konsultasi Bayi Sehat", info_pengguna())
-    for i, nama_menu in enumerate(MENU):
-        st.button(nama_menu, key=f"menu_{i}", on_click=pilih_menu, args=(nama_menu,))
-    st.write("")
-    kiri, kanan = st.columns(2)
-    kiri.button("↩ Kembali ke Login", key="kembali_login", on_click=ke_login)
-    kanan.button("⛔ Keluar Aplikasi", key="keluar", on_click=keluar)
-
-elif s.tahap in ("tb", "tanya", "hasil"):
-    bar(s.menu.title(), info_pengguna())
-    if s.tahap == "tanya":
-        st.caption(f"Pertanyaan {s.idx + 1} dari {len(s.antrian)}")
-    tampil_pesan()
-
-    if s.tahap == "tb":
-        with st.form("form_tb"):
-            for kode in MENU[s.menu]["tb"]:
-                st.checkbox(PERTANYAAN_TANDA_BAHAYA[kode], key=f"tb_{kode}")
-            st.form_submit_button("LANJUT", on_click=kirim_tb)
-
-    elif s.tahap == "tanya":
-        for p in ["Ya", "Ragu-ragu", "Tidak"]:
-            st.button(p, key=f"btn_{s.idx}_{p}", on_click=jawab, args=(p,))
-
-    else:  # hasil
-        st.button("Ya, lanjut", key="lanjut", on_click=ke_menu)
-        st.button("Tidak, selesai", key="selesai", on_click=keluar)
-        with st.expander("Lihat rincian perhitungan Certainty Factor"):
-            tabel = pd.DataFrame(
-                {
-                    "Penyakit": [NAMA[k] for k in s.skor_menu],
-                    "Keyakinan (%)": [round(v * 100, 1) for v in s.skor_menu.values()],
-                }
-            )
-            st.dataframe(tabel, hide_index=True, width="stretch")
-
-else:  # keluar
-    st.markdown('<div class="logo">👶</div>', unsafe_allow_html=True)
-    st.markdown('<div class="salam">Terima kasih telah menggunakan Bayi Sehat Care</div>', unsafe_allow_html=True)
-    st.info("Semoga bayi Anda selalu sehat. Jika kondisi bayi memburuk, segera ke fasilitas kesehatan.")
-    st.button("KEMBALI KE LOGIN", key="ulang", on_click=reset_semua)
+if s.tahap != "profil":
+    usia_info = "di bawah 1 bulan" if s.usia == 0 else f"{s.usia} bulan"
+    topik_info = (
+        NAMA[s.kode_penyakit]
+        if s.kode_penyakit and s.kode_penyakit != "SEMUA"
+        else "Semua Penyakit"
+    )
+    st.markdown(
+        f'<div class="info-pasien
