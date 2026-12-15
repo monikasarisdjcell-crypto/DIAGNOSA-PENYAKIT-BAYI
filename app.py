@@ -266,6 +266,14 @@ SAPAAN = (
 )
 
 
+def format_usia(nilai):
+    """Ubah float usia ke format tampilan Indonesia (misal 1.5 -> '1,5 bulan')."""
+    if nilai == 0:
+        return "di bawah 1 bulan"
+    angka = f"{nilai:g}".replace(".", ",")
+    return f"{angka} bulan"
+
+
 def susun_antrian_penyakit(kode_penyakit):
     """Ambil daftar kode gejala sesuai penyakit yang dipilih pada rule base."""
     if kode_penyakit == "SEMUA":
@@ -283,7 +291,7 @@ def reset():
     s.pesan = [("assistant", SAPAAN)]
     s.tahap = "profil"
     s.nama_pasien = ""
-    s.usia = 0
+    s.usia = 0.0
     s.kode_penyakit = None
     s.tb = {}
     s.jawaban = {}
@@ -291,7 +299,7 @@ def reset():
     s.idx = 0
     s.skor = {}
     s.input_nama = ""
-    s.input_usia = 0
+    s.input_usia = "0"
     for kode in PERTANYAAN_TANDA_BAHAYA:
         s[f"tb_{kode}"] = False
 
@@ -302,9 +310,19 @@ def tambah(peran, teks):
 
 def kirim_profil():
     s = st.session_state
+    teks_input = str(s.input_usia).strip().replace(",", ".")
+    try:
+        nilai_usia = float(teks_input)
+        if nilai_usia < 0 or nilai_usia > 24:
+            st.error("Masukkan usia bayi antara 0 sampai 24 bulan (contoh: 1,5 atau 2.5).")
+            return
+    except ValueError:
+        st.error("Format usia tidak valid. Masukkan angka seperti 0, 1.5, atau 2,5.")
+        return
+
     s.nama_pasien = s.input_nama.strip() or "Bayi"
-    s.usia = int(s.input_usia)
-    usia_teks = "di bawah 1 bulan" if s.usia == 0 else f"{s.usia} bulan"
+    s.usia = nilai_usia
+    usia_teks = format_usia(s.usia)
     tambah("user", f"Nama: **{s.nama_pasien}** | Usia: **{usia_teks}**")
     tambah("assistant", "Silakan pilih penyakit yang ingin dikonsultasikan:")
     s.tahap = "pilih_penyakit"
@@ -429,7 +447,7 @@ st.markdown(
 )
 
 if s.tahap != "profil":
-    usia_info = "di bawah 1 bulan" if s.usia == 0 else f"{s.usia} bulan"
+    usia_info = format_usia(s.usia)
     topik_info = "Semua Penyakit" if s.kode_penyakit == "SEMUA" else NAMA.get(s.kode_penyakit, "-")
     st.markdown(
         f'<div class="info-pasien">🌿 <b>Pasien:</b> {s.nama_pasien} &nbsp;|&nbsp; '
@@ -450,7 +468,11 @@ for peran, teks in s.pesan:
 if s.tahap == "profil":
     with st.form("form_profil"):
         st.text_input("Nama Bayi / Orang Tua", placeholder="Contoh: Bayi Raka", key="input_nama")
-        st.number_input("Usia Bayi (bulan, isi 0 jika < 1 bulan)", min_value=0, max_value=12, step=1, key="input_usia")
+        st.text_input(
+            "Usia Bayi (bulan, isi 0 jika < 1 bulan)",
+            placeholder="Contoh: 0, 1.5, atau 2,5",
+            key="input_usia",
+        )
         st.form_submit_button("Mulai Konsultasi", on_click=kirim_profil, use_container_width=True)
 
 elif s.tahap == "pilih_penyakit":
