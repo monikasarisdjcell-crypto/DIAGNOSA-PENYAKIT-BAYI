@@ -583,6 +583,7 @@ elif s.tahap == "tb":
         for kode, teks in tb_aktif.items():
             st.checkbox(teks, key=f"tb_{kode}")
         st.form_submit_button("Lanjut ke Pertanyaan Gejala", on_click=kirim_tb, use_container_width=True)
+    st.button("Exit", key="btn_exit_tb_bawah_lanjut", on_click=keluar_konsultasi, use_container_width=True)
 
 elif s.tahap == "tanya":
     kode_g = s.antrian[s.idx]
