@@ -20,63 +20,82 @@ st.set_page_config(
     layout="centered",
 )
 
-# ---------- Tema Hijau ----------
 st.markdown(
     """
     <style>
         .header-hijau {
             background: linear-gradient(135deg, #166534 0%, #22c55e 100%);
             color: #ffffff;
-            padding: 18px 22px;
+            padding: 16px 18px;
             border-radius: 14px;
             margin-bottom: 14px;
             box-shadow: 0 4px 12px rgba(22, 101, 52, 0.18);
         }
         .header-hijau h1 {
-            color: #ffffff;
-            font-size: 1.5rem;
-            margin: 0 0 4px 0;
+            color: #ffffff !important;
+            font-size: 1.35rem;
+            line-height: 1.3;
+            margin: 0 0 6px 0;
         }
         .header-hijau p {
-            color: #dcfce7;
+            color: #dcfce7 !important;
             margin: 0;
-            font-size: 0.9rem;
+            font-size: 0.86rem;
+            line-height: 1.4;
         }
         .info-pasien {
-            background-color: #f0fdf4;
-            border: 1px solid #86efac;
-            color: #14532d;
+            background-color: #dcfce7;
+            border: 1px solid #4ade80;
+            color: #052e16 !important;
             padding: 10px 14px;
             border-radius: 10px;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             margin-bottom: 14px;
         }
         div.stButton > button,
         div.stFormSubmitButton > button {
             background-color: #15803d;
-            color: #ffffff;
+            color: #ffffff !important;
             border: 1px solid #166534;
             border-radius: 10px;
             font-weight: 600;
+            min-height: 44px;
         }
         div.stButton > button:hover,
         div.stFormSubmitButton > button:hover {
             background-color: #166534;
-            color: #ffffff;
+            color: #ffffff !important;
             border-color: #14532d;
         }
         [data-testid="stChatMessage"] {
-            background-color: #f7fee7;
-            border: 1px solid #bbf7d0;
+            background-color: #ecfdf5 !important;
+            border: 1px solid #86efac !important;
             border-radius: 12px;
-            padding: 8px 12px;
+            padding: 10px 12px;
             margin-bottom: 8px;
+        }
+        [data-testid="stChatMessage"] p,
+        [data-testid="stChatMessage"] li,
+        [data-testid="stChatMessage"] span,
+        [data-testid="stChatMessage"] strong,
+        [data-testid="stChatMessage"] em,
+        [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
+            color: #0f172a !important;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        @media (max-width: 600px) {
+            .header-hijau h1 {
+                font-size: 1.2rem;
+            }
+            .header-hijau p {
+                font-size: 0.82rem;
+            }
         }
     </style>
     """,
     unsafe_allow_html=True,
 )
-
 # ---------- Data Cadangan Sesuai Dokumen ----------
 PENYAKIT_BAWAAN = {
     "P01": {
