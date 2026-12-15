@@ -579,12 +579,10 @@ elif s.tahap == "tb":
         f'Centang kondisi tanda bahaya yang muncul pada bayi sesuai penyakit yang dipilih.</div>',
         unsafe_allow_html=True,
     )
-    st.button("Exit", key="btn_exit_tb_atas", on_click=keluar_konsultasi, use_container_width=True)
     with st.form("form_tb"):
         for kode, teks in tb_aktif.items():
             st.checkbox(teks, key=f"tb_{kode}")
         st.form_submit_button("Lanjut ke Pertanyaan Gejala", on_click=kirim_tb, use_container_width=True)
-    st.button("Exit", key="btn_exit_tb_bawah", on_click=keluar_konsultasi, use_container_width=True)
 
 elif s.tahap == "tanya":
     kode_g = s.antrian[s.idx]
@@ -596,7 +594,6 @@ elif s.tahap == "tanya":
         f'Pilih tingkat keyakinan jawaban Anda untuk pertanyaan di atas.</div>',
         unsafe_allow_html=True,
     )
-    st.button("Exit", key=f"btn_exit_atas_{s.idx}", on_click=keluar_konsultasi, use_container_width=True)
 
     pilihan = ["Ya", "Ragu-ragu", "Tidak"]
     for kolom, p in zip(st.columns(len(pilihan)), pilihan):
