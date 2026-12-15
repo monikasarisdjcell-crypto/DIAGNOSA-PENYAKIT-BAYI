@@ -301,4 +301,7 @@ if s.tahap != "profil":
         else "Semua Penyakit"
     )
     st.markdown(
-        f'<div class="info-pasien
+        f'<div class="info-pasien">🌿 <b>Pasien:</b> {s.nama_bayi} &nbsp;|&nbsp; '
+        f'<b>Usia:</b> {usia_info} &nbsp;|&nbsp; <b>Konsultasi:</b> {topik_info}</div>',
+        unsafe_allow_html=True,
+    )
