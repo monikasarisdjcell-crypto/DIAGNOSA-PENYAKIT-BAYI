@@ -13,6 +13,7 @@ PENYAKIT = {
     'P08': 'Bayi Kuning (Ikterus Neonatorum)',
     'P09': 'Pneumonia (Infeksi Paru)',
     'P10': 'Bronkiolitis (Radang Saluran Napas Kecil)',
+    'P11': 'Gangguan Hati atau Saluran Empedu',
 }
 
 # (kode, pertanyaan, kode penyakit, CF pakar)
@@ -63,6 +64,10 @@ GEJALA = [
     ('G44', 'Apakah batuk bayi makin sering setelah pilek?', 'P10', 0.6),
     ('G45', 'Apakah napas bayi sempat berhenti sebentar?', 'P10', 0.6),
     ('G46', 'Apakah bayi menyusu terputus-putus karena sulit bernapas?', 'P10', 0.6),
+    ('G47', 'Apakah tinja bayi pucat seperti dempul?', 'P11', 1.0),
+    ('G48', 'Apakah kuning pada bayi menetap lebih dari 2 minggu?', 'P11', 0.8),
+    ('G49', 'Apakah perut bayi tampak membesar?', 'P11', 0.6),
+    ('G50', 'Apakah berat badan bayi sulit naik?', 'P11', 0.4),
 ]
 
 # Keluhan utama -> penyakit yang diperiksa
@@ -72,7 +77,7 @@ KATEGORI = {
     "Masalah BAB": ["P03", "P06"],
     "Masalah kulit": ["P04", "P05"],
     "Masalah mulut": ["P07"],
-    "Kulit atau mata kuning": ["P08"],
+    "Kulit atau mata kuning": ["P08", "P11"],
 }
 
 BAHAYA = [
@@ -102,10 +107,8 @@ PENYEBAB = [
         'Biang keringat',
     ],
     [
-        'Ketidakcocokan golongan darah ibu dan bayi',
-        'Kekurangan enzim G6PD',
-        'Infeksi sejak dalam kandungan atau saat lahir',
-        'Gangguan hati atau saluran empedu',
+        'Bayi kuning (ikterus neonatorum)',
+        'Gangguan Hati atau Saluran Empedu',
     ],
 ]
 PILIHAN = {"Tidak": 0.0, "Iya": 0.8, "Kadang-kadang": 0.4}
@@ -207,8 +210,8 @@ elif s.halaman == "hasil":
         st.error(PERINGATAN)
     hasil = hitung_cf(s.jawaban)
     if hasil:
-        # Gejala pneumonia/bronkiolitis didahulukan supaya tidak tertutup batuk pilek
-        gawat = [h for h in hasil if h[0] in ("P09", "P10")]
+        # Penyakit serius (P09-P11) didahulukan supaya tidak tertutup penyakit ringan
+        gawat = [h for h in hasil if h[0] in ("P09", "P10", "P11")]
         p, v = (gawat or hasil)[0]
         if gawat and not s.bahaya:
             st.error(PERINGATAN)
