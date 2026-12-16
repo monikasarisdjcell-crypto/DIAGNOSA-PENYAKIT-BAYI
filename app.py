@@ -132,6 +132,16 @@ elif s.halaman == "bahaya":
     tombol("Menu Utama", "menu")
 
 elif s.halaman == "darurat":
+    if s.i == 0:  # bayi di bawah 3 bulan dengan suhu 38°C atau lebih
+        st.subheader("Kemungkinan penyebab")
+        st.markdown(
+            "- Infeksi virus\n"
+            "- Infeksi saluran kemih\n"
+            "- Pneumonia (infeksi paru)\n"
+            "- Sepsis (infeksi darah)\n"
+            "- Meningitis (infeksi selaput otak)\n"
+            "- Kepanasan karena pakaian atau bedong terlalu tebal"
+        )
     st.error(PERINGATAN)
     tombol("Lanjutkan pertanyaan", "tanya")
     tombol("Menu Utama", "menu")
