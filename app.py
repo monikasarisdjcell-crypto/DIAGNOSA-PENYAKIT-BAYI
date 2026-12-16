@@ -69,6 +69,43 @@ BAHAYA = [
     "Apakah popoknya jauh lebih jarang basah?",
     "Apakah kuning muncul pada hari pertama setelah lahir?",
 ]
+# Kemungkinan penyebab, urutannya sama dengan daftar BAHAYA
+PENYEBAB = [
+    [
+        'Infeksi virus',
+        'Infeksi saluran kemih',
+        'Pneumonia (infeksi paru)',
+        'Sepsis (infeksi darah)',
+        'Meningitis (infeksi selaput otak)',
+        'Kepanasan karena pakaian atau bedong terlalu tebal',
+    ],
+    [
+        'Pneumonia (infeksi paru)',
+        'Bronkiolitis (radang saluran napas kecil)',
+        'Tersedak atau jalan napas tersumbat',
+        'Kelainan jantung bawaan',
+        'Sepsis (infeksi darah)',
+    ],
+    [
+        'Sepsis (infeksi darah)',
+        'Meningitis (infeksi selaput otak)',
+        'Gula darah rendah',
+        'Dehidrasi (kekurangan cairan)',
+        'Kejang demam (biasanya usia 6 bulan ke atas)',
+    ],
+    [
+        'Dehidrasi karena diare atau muntah',
+        'Kurang asupan ASI atau susu',
+        'Demam atau cuaca sangat panas',
+        'Gangguan ginjal atau saluran kemih',
+    ],
+    [
+        'Ketidakcocokan golongan darah ibu dan bayi',
+        'Kekurangan enzim G6PD',
+        'Infeksi sejak dalam kandungan atau saat lahir',
+        'Gangguan hati atau saluran empedu',
+    ],
+]
 PILIHAN = {"Tidak": 0.0, "Kurang yakin": 0.4, "Cukup yakin": 0.6, "Yakin": 0.8, "Sangat yakin": 1.0}
 PERINGATAN = "Segera bawa bayi ke dokter atau IGD."
 
@@ -132,26 +169,9 @@ elif s.halaman == "bahaya":
     tombol("Menu Utama", "menu")
 
 elif s.halaman == "darurat":
-    if s.i == 0:  # bayi di bawah 3 bulan dengan suhu 38°C atau lebih
-        st.subheader("Kemungkinan penyebab")
-        st.markdown(
-            "- Infeksi virus\n"
-            "- Infeksi saluran kemih\n"
-            "- Pneumonia (infeksi paru)\n"
-            "- Sepsis (infeksi darah)\n"
-            "- Meningitis (infeksi selaput otak)\n"
-            "- Kepanasan karena pakaian atau bedong terlalu tebal"
-        )
     st.error(PERINGATAN)
-    if s.i == 1:  # sesak napas atau bibir kebiruan
-        st.subheader("Kemungkinan penyebab")
-        st.markdown(
-            "- Pneumonia (infeksi paru)\n"
-            "- Bronkiolitis (radang saluran napas kecil)\n"
-            "- Tersedak atau jalan napas tersumbat\n"
-            "- Kelainan jantung bawaan\n"
-            "- Sepsis (infeksi darah)"
-        )
+    st.subheader("Kemungkinan penyebab")
+    st.markdown("\n".join(f"- {x}" for x in PENYEBAB[s.i]))
     tombol("Lanjutkan pertanyaan", "tanya")
     tombol("Menu Utama", "menu")
 
