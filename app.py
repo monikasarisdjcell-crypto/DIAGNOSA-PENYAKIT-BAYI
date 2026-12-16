@@ -87,6 +87,16 @@ BAHAYA = [
     "Apakah popoknya sering basah?",
     "Apakah kuning muncul pada hari pertama setelah lahir?",
 ]
+UMUM = "Diagnosa Umum"
+
+# Diagnosa umum: tanyakan 2 gejala kunci tiap penyakit. Gejala lainnya
+# hanya ditanyakan kalau salah satu gejala kunci dialami.
+KUNCI = {
+    "P01": ["G01", "G04"], "P02": ["G06", "G07"], "P03": ["G11", "G12"], "P04": ["G16", "G18"],
+    "P05": ["G20", "G21"], "P06": ["G24", "G25"], "P07": ["G29", "G30"], "P08": ["G34", "G35"],
+    "P09": ["G39", "G40"], "P10": ["G43", "G44"], "P11": ["G47", "G48"],
+}
+
 # Kemungkinan penyebab, urutannya sama dengan daftar BAHAYA
 PENYEBAB = [
     [
@@ -116,7 +126,17 @@ PERINGATAN = "Segera bawa bayi ke dokter atau IGD."
 
 
 def pertanyaan_berikutnya(jawaban, kategori):
-    """Pertanyaan selanjutnya, hanya dari keluhan yang dipilih."""
+    """Pertanyaan selanjutnya sesuai keluhan yang dipilih."""
+    if kategori == UMUM:
+        for p, kunci in KUNCI.items():
+            for kode in kunci:
+                if kode not in jawaban:
+                    return kode
+            if any(jawaban[kode] > 0 for kode in kunci):
+                for kode, _, penyakit, _ in GEJALA:
+                    if penyakit == p and kode not in jawaban:
+                        return kode
+        return None
     for kode, _, p, _ in GEJALA:
         if p in KATEGORI[kategori] and kode not in jawaban:
             return kode
@@ -189,6 +209,7 @@ elif s.halaman == "kategori":
     st.subheader("Apa keluhan utama si kecil?")
     for nama in KATEGORI:
         tombol(nama, "tanya", kategori=nama, jawaban={})
+    tombol(UMUM, "tanya", kategori=UMUM, jawaban={})
     tombol("Menu Utama", "menu")
 
 elif s.halaman == "tanya":
