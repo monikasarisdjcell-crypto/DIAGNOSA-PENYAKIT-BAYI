@@ -143,6 +143,15 @@ elif s.halaman == "darurat":
             "- Kepanasan karena pakaian atau bedong terlalu tebal"
         )
     st.error(PERINGATAN)
+    if s.i == 1:  # sesak napas atau bibir kebiruan
+        st.subheader("Kemungkinan penyebab")
+        st.markdown(
+            "- Pneumonia (infeksi paru)\n"
+            "- Bronkiolitis (radang saluran napas kecil)\n"
+            "- Tersedak atau jalan napas tersumbat\n"
+            "- Kelainan jantung bawaan\n"
+            "- Sepsis (infeksi darah)"
+        )
     tombol("Lanjutkan pertanyaan", "tanya")
     tombol("Menu Utama", "menu")
 
