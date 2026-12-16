@@ -106,7 +106,7 @@ PENYEBAB = [
         'Gangguan hati atau saluran empedu',
     ],
 ]
-PILIHAN = {"Tidak": 0.0, "Kurang yakin": 0.4, "Cukup yakin": 0.6, "Yakin": 0.8, "Sangat yakin": 1.0}
+PILIHAN = {"Tidak": 0.0, "Iya": 0.8, "Kadang-kadang": 0.4}
 PERINGATAN = "Segera bawa bayi ke dokter atau IGD."
 
 
