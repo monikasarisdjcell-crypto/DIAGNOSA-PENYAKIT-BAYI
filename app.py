@@ -55,17 +55,11 @@ GEJALA = [
     ('G38', 'Apakah urine bayi berwarna kuning pekat?', 'P08', 0.4),
 ]
 
-def urutan(*nomor):
-    return [f"G{n:02d}" for n in nomor]
-
-
-KELOMPOK = {
-    "Napas dan hidung": urutan(*range(1, 6)),
-    "Suhu tubuh": urutan(*range(6, 11)),
-    "BAB dan perut": urutan(*range(11, 16), *range(24, 29)),
-    "Kulit": urutan(*range(16, 24)),
-    "Mulut": urutan(*range(29, 34)),
-    "Warna kuning dan kondisi bayi": urutan(*range(34, 39)),
+# Dua gejala kunci per penyakit. Kalau keduanya dijawab "Tidak",
+# gejala lain penyakit itu dilewati.
+KUNCI = {
+    "P01": ["G01", "G04"], "P02": ["G06", "G07"], "P03": ["G11", "G12"], "P04": ["G16", "G18"],
+    "P05": ["G20", "G21"], "P06": ["G24", "G25"], "P07": ["G29", "G30"], "P08": ["G34", "G35"],
 }
 
 BAHAYA = [
@@ -77,6 +71,19 @@ BAHAYA = [
 ]
 PILIHAN = {"Tidak": 0.0, "Kurang yakin": 0.4, "Cukup yakin": 0.6, "Yakin": 0.8, "Sangat yakin": 1.0}
 PERINGATAN = "Segera bawa bayi ke dokter atau IGD."
+
+
+def pertanyaan_berikutnya(jawaban):
+    """Cari pertanyaan selanjutnya berdasarkan jawaban sebelumnya."""
+    for p, kunci in KUNCI.items():
+        for kode in kunci:
+            if kode not in jawaban:
+                return kode
+        if any(jawaban[kode] > 0 for kode in kunci):
+            for kode, _, penyakit, _ in GEJALA:
+                if penyakit == p and kode not in jawaban:
+                    return kode
+    return None
 
 
 def hitung_cf(jawaban):
@@ -111,7 +118,7 @@ st.title("Sistem Pakar Kesehatan Bayi")
 
 if s.halaman == "menu":
     st.write("Halo, Bunda/Ayah. Sistem akan membantu memperkirakan kondisi si kecil dari keluhannya.")
-    tombol("Mulai Diagnosa", "bahaya", i=0, bahaya=False)
+    tombol("Mulai Diagnosa", "bahaya", i=0, bahaya=False, jawaban={})
     tombol("Exit", "keluar")
 
 elif s.halaman == "bahaya":
@@ -121,29 +128,26 @@ elif s.halaman == "bahaya":
     if s.i + 1 < len(BAHAYA):
         tombol("Tidak", "bahaya", i=s.i + 1)
     else:
-        tombol("Tidak", "keluhan")
+        tombol("Tidak", "tanya")
     tombol("Menu Utama", "menu")
 
 elif s.halaman == "darurat":
     st.error(PERINGATAN)
-    tombol("Lanjutkan ke keluhan", "keluhan")
+    tombol("Lanjutkan pertanyaan", "tanya")
     tombol("Menu Utama", "menu")
 
-elif s.halaman == "keluhan":
-    st.subheader("Apa keluhan si kecil?")
-    st.write("Buka kelompok keluhan, lalu pilih tingkat keyakinan. Yang tidak dialami biarkan \"Tidak\".")
-    jawaban = {}
-    with st.form("form_keluhan"):
-        for kelompok, kode_list in KELOMPOK.items():
-            with st.expander(kelompok):
-                for kode, tanya, _, _ in GEJALA:
-                    if kode in kode_list:
-                        pilihan = st.selectbox(tanya, list(PILIHAN), key=kode)
-                        jawaban[kode] = PILIHAN[pilihan]
-        kirim = st.form_submit_button("Lihat Hasil Diagnosa", type="primary", use_container_width=True)
-    if kirim:
-        ke("hasil", jawaban=jawaban)
+elif s.halaman == "tanya":
+    kode = pertanyaan_berikutnya(s.jawaban)
+    if kode is None:
+        ke("hasil")
         st.rerun()
+    st.caption(f"Pertanyaan ke-{len(s.jawaban) + 1}")
+    st.subheader(next(g[1] for g in GEJALA if g[0] == kode))
+    for teks, nilai in PILIHAN.items():
+        tombol(teks, "tanya", jawaban={**s.jawaban, kode: nilai})
+    if s.jawaban:
+        sebelumnya = dict(list(s.jawaban.items())[:-1])
+        tombol("Kembali", "tanya", jawaban=sebelumnya)
     tombol("Menu Utama", "menu")
 
 elif s.halaman == "hasil":
