@@ -92,11 +92,9 @@ PENYEBAB = [
         'Bronkiolitis (radang saluran napas kecil)',
     ],
     [
-        'Sepsis (infeksi darah)',
-        'Meningitis (infeksi selaput otak)',
-        'Gula darah rendah',
-        'Dehidrasi (kekurangan cairan)',
-        'Kejang demam (biasanya usia 6 bulan ke atas)',
+        'Demam',
+        'Pneumonia (infeksi paru)',
+        'Sariawan jamur (hanya bisa membuat malas menyusu, tidak menyebabkan lemas berat atau kejang)',
     ],
     [
         'Dehidrasi karena diare atau muntah',
