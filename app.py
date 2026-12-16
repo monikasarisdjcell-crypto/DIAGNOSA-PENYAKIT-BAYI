@@ -11,6 +11,8 @@ PENYAKIT = {
     'P06': 'Sembelit',
     'P07': 'Sariawan Jamur (Oral Thrush)',
     'P08': 'Bayi Kuning (Ikterus Neonatorum)',
+    'P09': 'Pneumonia (Infeksi Paru)',
+    'P10': 'Bronkiolitis (Radang Saluran Napas Kecil)',
 }
 
 # (kode, pertanyaan, kode penyakit, CF pakar)
@@ -53,11 +55,19 @@ GEJALA = [
     ('G36', 'Apakah bayi sangat mengantuk?', 'P08', 0.4),
     ('G37', 'Apakah bayi sulit dibangunkan untuk menyusu?', 'P08', 0.6),
     ('G38', 'Apakah urine bayi berwarna kuning pekat?', 'P08', 0.4),
+    ('G39', 'Apakah napas bayi lebih cepat dari biasanya?', 'P09', 0.8),
+    ('G40', 'Apakah dinding dada bayi tertarik ke dalam saat bernapas?', 'P09', 1.0),
+    ('G41', 'Apakah cuping hidung bayi kembang kempis?', 'P09', 0.6),
+    ('G42', 'Apakah bayi merintih saat bernapas?', 'P09', 0.8),
+    ('G43', 'Apakah napas bayi berbunyi "ngik-ngik"?', 'P10', 0.8),
+    ('G44', 'Apakah batuk bayi makin sering setelah pilek?', 'P10', 0.6),
+    ('G45', 'Apakah napas bayi sempat berhenti sebentar?', 'P10', 0.6),
+    ('G46', 'Apakah bayi menyusu terputus-putus karena sulit bernapas?', 'P10', 0.6),
 ]
 
 # Keluhan utama -> penyakit yang diperiksa
 KATEGORI = {
-    "Batuk atau pilek": ["P01"],
+    "Batuk, pilek, atau sesak": ["P01", "P09", "P10"],
     "Badan panas": ["P02"],
     "Masalah BAB": ["P03", "P06"],
     "Masalah kulit": ["P04", "P05"],
@@ -75,14 +85,11 @@ BAHAYA = [
 # Kemungkinan penyebab, urutannya sama dengan daftar BAHAYA
 PENYEBAB = [
     [
-        "Demam atau pneumonia (infeksi paru)",
+        'Demam atau pneumonia (infeksi paru)',
     ],
     [
         'Pneumonia (infeksi paru)',
         'Bronkiolitis (radang saluran napas kecil)',
-        'Tersedak atau jalan napas tersumbat',
-        'Kelainan jantung bawaan',
-        'Sepsis (infeksi darah)',
     ],
     [
         'Sepsis (infeksi darah)',
@@ -193,7 +200,11 @@ elif s.halaman == "hasil":
         st.error(PERINGATAN)
     hasil = hitung_cf(s.jawaban)
     if hasil:
-        p, v = hasil[0]
+        # Gejala pneumonia/bronkiolitis didahulukan supaya tidak tertutup batuk pilek
+        gawat = [h for h in hasil if h[0] in ("P09", "P10")]
+        p, v = (gawat or hasil)[0]
+        if gawat and not s.bahaya:
+            st.error(PERINGATAN)
         st.subheader("Hasil diagnosa")
         st.write(f"**{PENYAKIT[p]}** ({v * 100:.1f}%)")
         st.progress(min(v, 1.0))
