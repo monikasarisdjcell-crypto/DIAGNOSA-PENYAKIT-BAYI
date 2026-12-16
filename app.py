@@ -1,618 +1,166 @@
-"""Chatbot sistem pakar diagnosa penyakit bayi (Streamlit).
-
-Jalankan: streamlit run app.py
-"""
-import pandas as pd
+# Sistem Pakar Kesehatan Bayi (Certainty Factor)
+# Jalankan: streamlit run app.py
 import streamlit as st
 
-from inferensi import (
-    CF_USER,
-    PERTANYAAN_TANDA_BAHAYA,
-    cek_tanda_bahaya,
-    hitung_cf,
-    muat_data,
-    pilih_hasil,
-)
-
-st.set_page_config(
-    page_title="Chatbot Pakar Penyakit Bayi",
-    page_icon="👶",
-    layout="centered",
-)
-
-st.markdown(
-    """
-    <style>
-        .header-hijau {
-            background: linear-gradient(135deg, #166534 0%, #22c55e 100%);
-            color: #ffffff;
-            padding: 16px 18px;
-            border-radius: 14px;
-            margin-bottom: 14px;
-            box-shadow: 0 4px 12px rgba(22, 101, 52, 0.18);
-        }
-        .header-hijau h1 {
-            color: #ffffff !important;
-            font-size: 1.35rem;
-            line-height: 1.3;
-            margin: 0 0 6px 0;
-        }
-        .header-hijau p {
-            color: #dcfce7 !important;
-            margin: 0;
-            font-size: 0.86rem;
-            line-height: 1.4;
-        }
-        .info-pasien {
-            background-color: #dcfce7;
-            border: 1px solid #4ade80;
-            color: #052e16 !important;
-            padding: 10px 14px;
-            border-radius: 10px;
-            font-size: 0.88rem;
-            margin-bottom: 14px;
-        }
-        .kartu-pertanyaan {
-            background-color: #f0fdf4;
-            border: 1px solid #86efac;
-            border-radius: 12px;
-            padding: 14px 16px;
-            margin-top: 8px;
-            margin-bottom: 10px;
-            color: #052e16 !important;
-        }
-        .header-pertanyaan {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 6px;
-            font-weight: 700;
-            color: #166534 !important;
-        }
-        .badge-pertanyaan {
-            background-color: #dcfce7;
-            border: 1px solid #4ade80;
-            color: #14532d !important;
-            padding: 2px 10px;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 600;
-        }
-        div.stButton > button,
-        div.stFormSubmitButton > button {
-            background-color: #15803d;
-            color: #ffffff !important;
-            border: 1px solid #166534;
-            border-radius: 10px;
-            font-weight: 600;
-            min-height: 44px;
-        }
-        div.stButton > button:hover,
-        div.stFormSubmitButton > button:hover {
-            background-color: #166534;
-            color: #ffffff !important;
-            border-color: #14532d;
-        }
-        [data-testid="stChatMessage"] {
-            background-color: #ecfdf5 !important;
-            border: 1px solid #86efac !important;
-            border-radius: 12px;
-            padding: 10px 12px;
-            margin-bottom: 8px;
-        }
-        [data-testid="stChatMessage"] p,
-        [data-testid="stChatMessage"] li,
-        [data-testid="stChatMessage"] span,
-        [data-testid="stChatMessage"] strong,
-        [data-testid="stChatMessage"] em,
-        [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
-            color: #0f172a !important;
-            font-size: 0.95rem;
-            line-height: 1.5;
-        }
-        @media (max-width: 600px) {
-            .header-hijau h1 {
-                font-size: 1.2rem;
-            }
-            .header-hijau p {
-                font-size: 0.82rem;
-            }
-        }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-# ---------- Data Cadangan Sesuai Dokumen ----------
-PENYAKIT_BAWAAN = {
-    "P01": {
-        "nama": "Batuk pilek (ISPA ringan)",
-        "deskripsi": "Infeksi saluran pernapasan atas ringan yang umumnya ditandai hidung tersumbat/berair, bersin, batuk, atau demam ringan.",
-        "saran": "Pastikan bayi cukup cairan/ASI, bersihkan lendir hidung dengan lembut, jaga udara tetap nyaman, dan pantau napas serta suhu tubuh.",
-    },
-    "P02": {
-        "nama": "Demam",
-        "deskripsi": "Peningkatan suhu tubuh (umumnya ≥ 38°C) sebagai respons tubuh terhadap infeksi atau kondisi tertentu.",
-        "saran": "Pakaikan baju tipis yang menyerap keringat, beri ASI/cairan lebih sering untuk mencegah dehidrasi, dan kompres hangat bila perlu.",
-    },
-    "P03": {
-        "nama": "Diare",
-        "deskripsi": "Buang air besar cair dengan frekuensi 3 kali atau lebih dalam sehari, dapat disertai perut mulas/kembung, mual/muntah, atau tanda dehidrasi.",
-        "saran": "Utamakan pencegahan dehidrasi dengan pemberian ASI atau cairan rehidrasi sesuai anjuran tenaga kesehatan, dan perhatikan frekuensi pipis.",
-    },
-    "P04": {
-        "nama": "Ruam popok",
-        "deskripsi": "Iritasi atau peradangan kulit di area tertutup popok (bokong, selangkangan, lipatan paha) yang tampak merah, bintik merah, atau lecet.",
-        "saran": "Ganti popok lebih sering, bersihkan area popok dengan lembut, angin-anginkan kulit sebelum memakai popok baru, dan gunakan krim pelindung.",
-    },
-    "P05": {
-        "nama": "Biang keringat",
-        "deskripsi": "Bintik merah kecil atau lenting kecil berisi cairan bening akibat sumbatan saluran keringat di area hangat/tertutup.",
-        "saran": "Pindahkan bayi ke ruangan yang sejuk dan berventilasi baik, gunakan pakaian longgar berbahan katun, serta hindari menggaruk area ruam.",
-    },
-    "P06": {
-        "nama": "Sembelit",
-        "deskripsi": "BAB lebih jarang (kurang dari 3 kali per minggu) dengan tinja keras/kering atau bayi tampak mengejan kesakitan saat BAB.",
-        "saran": "Perhatikan asupan cairan/ASI (atau MPASI berserat bila bayi sudah usia MPASI) dan lakukan gerakan lembut seperti menggerakkan kaki bayi.",
-    },
-    "P07": {
-        "nama": "Sariawan jamur (oral thrush)",
-        "deskripsi": "Infeksi jamur di mulut yang ditandai bercak putih seperti keju/susu di lidah, pipi bagian dalam, gusi, atau langit-langit yang tidak mudah hilang saat diusap.",
-        "saran": "Jaga kebersihan dot/mainan/perlengkapan bayi, periksa kenyamanan menyusu, dan konsultasikan ke dokter untuk obat antijamur yang aman.",
-    },
-    "P08": {
-        "nama": "Bayi kuning (ikterus neonatorum)",
-        "deskripsi": "Warna kekuningan pada kulit dan bagian putih mata bayi akibat peningkatan kadar bilirubin, sering mulai dari wajah lalu menjalar ke tubuh.",
-        "saran": "Susui bayi lebih sering (8–12 kali sehari atau sesuai kebutuhan) dan segera periksakan ke fasilitas kesehatan untuk evaluasi kadar bilirubin.",
-    },
+PENYAKIT = {
+    'P01': 'Batuk Pilek (ISPA Ringan)',
+    'P02': 'Demam',
+    'P03': 'Diare',
+    'P04': 'Ruam Popok',
+    'P05': 'Biang Keringat',
+    'P06': 'Sembelit',
+    'P07': 'Sariawan Jamur (Oral Thrush)',
+    'P08': 'Bayi Kuning (Ikterus Neonatorum)',
 }
 
-GEJALA_BAWAAN = {
-    "G01": "Apakah bayi mengalami hidung tersumbat atau berair?",
-    "G02": "Apakah bayi sering bersin-bersin?",
-    "G03": "Apakah bayi mengalami batuk (kering atau berdahak)?",
-    "G04": "Apakah tampak tanda tenggorokan gatal/nyeri atau suara serak?",
-    "G05": "Apakah bayi mengalami demam ringan (37,5–37,9°C)?",
-    "G06": "Apakah suhu tubuh bayi ≥ 38°C?",
-    "G07": "Apakah bayi tampak menggigil atau berkeringat?",
-    "G08": "Apakah bayi tampak lebih rewel dari biasanya?",
-    "G09": "Apakah bayi tampak lemas?",
-    "G10": "Apakah nafsu makan atau minum/menyusu bayi menurun?",
-    "G11": "Apakah bayi mengalami BAB cair 3 kali atau lebih per hari?",
-    "G12": "Apakah perut bayi tampak mulas atau kembung?",
-    "G13": "Apakah bayi mengalami mual atau muntah?",
-    "G14": "Apakah ada tanda dehidrasi (mulut kering, jarang pipis, mata/ubun-ubun cekung)?",
-    "G15": "Apakah terdapat lendir atau darah pada tinja bayi?",
-    "G16": "Apakah kulit di area popok tampak merah?",
-    "G17": "Apakah ada bintik merah atau lecet di area popok?",
-    "G18": "Apakah bayi menangis atau tampak perih saat popok diganti?",
-    "G19": "Apakah terlihat ruam merah terang dengan bintik-bintik di sekitarnya (satelit)?",
-    "G20": "Apakah muncul bintik atau lenting kecil berisi cairan bening?",
-    "G21": "Apakah area tersebut tampak gatal atau bayi sering menggaruk/menggosok?",
-    "G22": "Apakah keluhan muncul di area berkeringat atau tertutup (leher, dada, punggung, lipatan)?",
-    "G23": "Apakah bayi BAB jarang (kurang dari 3 kali per minggu)?",
-    "G24": "Apakah tinja bayi keras, kering, dan bulat-bulat?",
-    "G25": "Apakah bayi mengejan kuat atau menangis saat BAB?",
-    "G26": "Apakah terlihat bercak darah segar pada tinja?",
-    "G27": "Apakah ada bercak putih seperti keju pada lidah, pipi bagian dalam, gusi, atau langit-langit?",
-    "G28": "Apakah bercak putih tersebut tidak hilang saat diusap?",
-    "G29": "Apakah bayi enggan menyusu atau menyusu sambil menangis?",
-    "G30": "Apakah sudut bibir bayi tampak pecah-pecah?",
-    "G31": "Apakah kulit dan bagian putih mata bayi tampak kuning?",
-    "G32": "Apakah kuning tampak menjalar dari wajah ke dada, perut, atau kaki?",
-    "G33": "Apakah urine bayi berwarna pekat?",
-    "G34": "Apakah tinja bayi tampak pucat atau seperti dempul?",
-    "G35": "Apakah bayi tampak mengantuk berlebihan atau malas menyusu?",
-}
-
-RULE_BAWAAN = [
-    ("R01", "P01", "G01", 0.8), ("R01", "P01", "G02", 0.6), ("R01", "P01", "G03", 0.8),
-    ("R01", "P01", "G04", 0.6), ("R01", "P01", "G05", 0.4), ("R01", "P01", "G08", 0.3),
-    ("R01", "P01", "G10", 0.3),
-    ("R02", "P02", "G06", 0.9), ("R02", "P02", "G07", 0.6), ("R02", "P02", "G08", 0.4),
-    ("R02", "P02", "G09", 0.5), ("R02", "P02", "G10", 0.4), ("R02", "P02", "G14", 0.3),
-    ("R03", "P03", "G11", 1.0), ("R03", "P03", "G12", 0.6), ("R03", "P03", "G13", 0.6),
-    ("R03", "P03", "G06", 0.3), ("R03", "P03", "G09", 0.4), ("R03", "P03", "G14", 0.7),
-    ("R03", "P03", "G15", 0.5),
-    ("R04", "P04", "G16", 0.9), ("R04", "P04", "G17", 0.7), ("R04", "P04", "G18", 0.8),
-    ("R04", "P04", "G19", 0.6), ("R04", "P04", "G08", 0.4),
-    ("R05", "P05", "G20", 0.9), ("R05", "P05", "G21", 0.7), ("R05", "P05", "G22", 0.8),
-    ("R05", "P05", "G08", 0.3),
-    ("R06", "P06", "G23", 0.9), ("R06", "P06", "G24", 0.9), ("R06", "P06", "G25", 0.8),
-    ("R06", "P06", "G26", 0.5), ("R06", "P06", "G12", 0.5), ("R06", "P06", "G10", 0.3),
-    ("R06", "P06", "G08", 0.3),
-    ("R07", "P07", "G27", 1.0), ("R07", "P07", "G28", 0.8), ("R07", "P07", "G29", 0.8),
-    ("R07", "P07", "G30", 0.4), ("R07", "P07", "G08", 0.3),
-    ("R08", "P08", "G31", 1.0), ("R08", "P08", "G32", 0.8), ("R08", "P08", "G33", 0.5),
-    ("R08", "P08", "G34", 0.5), ("R08", "P08", "G35", 0.6),
+# (kode, pertanyaan, kode penyakit, CF pakar)
+GEJALA = [
+    ('G01', 'Apakah hidung bayi meler?', 'P01', 0.8),
+    ('G02', 'Apakah hidung bayi tersumbat?', 'P01', 0.8),
+    ('G03', 'Apakah bayi sering bersin?', 'P01', 0.6),
+    ('G04', 'Apakah bayi batuk ringan?', 'P01', 0.8),
+    ('G05', 'Apakah napas bayi berbunyi "grok-grok"?', 'P01', 0.4),
+    ('G06', 'Apakah suhu bayi 38°C atau lebih?', 'P02', 1.0),
+    ('G07', 'Apakah badan bayi terasa panas?', 'P02', 0.8),
+    ('G08', 'Apakah pipi bayi kemerahan?', 'P02', 0.4),
+    ('G09', 'Apakah bayi menggigil?', 'P02', 0.6),
+    ('G10', 'Apakah tangan dan kaki bayi terasa dingin?', 'P02', 0.4),
+    ('G11', 'Apakah BAB bayi cair?', 'P03', 1.0),
+    ('G12', 'Apakah bayi BAB lebih sering dari biasanya?', 'P03', 0.8),
+    ('G13', 'Apakah tinja bayi berlendir?', 'P03', 0.6),
+    ('G14', 'Apakah perut bayi sering berbunyi?', 'P03', 0.4),
+    ('G15', 'Apakah mata bayi tampak cekung?', 'P03', 0.6),
+    ('G16', 'Apakah pantat bayi kemerahan?', 'P04', 0.8),
+    ('G17', 'Apakah lipatan paha bayi merah?', 'P04', 0.6),
+    ('G18', 'Apakah kulit di area popok lecet?', 'P04', 0.8),
+    ('G19', 'Apakah bayi menangis saat area popok dibersihkan?', 'P04', 0.6),
+    ('G20', 'Apakah ada bintik merah kecil di leher atau punggung?', 'P05', 0.8),
+    ('G21', 'Apakah ada bintik bening berisi cairan?', 'P05', 0.8),
+    ('G22', 'Apakah bayi tampak gatal?', 'P05', 0.4),
+    ('G23', 'Apakah bintik muncul saat cuaca panas?', 'P05', 0.6),
+    ('G24', 'Apakah bayi jarang BAB?', 'P06', 0.8),
+    ('G25', 'Apakah tinja bayi keras atau bulat kecil?', 'P06', 1.0),
+    ('G26', 'Apakah bayi mengejan kuat saat BAB?', 'P06', 0.6),
+    ('G27', 'Apakah perut bayi terasa keras?', 'P06', 0.6),
+    ('G28', 'Apakah ada sedikit darah pada tinja yang keras?', 'P06', 0.4),
+    ('G29', 'Apakah ada bercak putih di lidah bayi?', 'P07', 0.6),
+    ('G30', 'Apakah ada bercak putih di pipi bagian dalam?', 'P07', 0.8),
+    ('G31', 'Apakah bercak putih sulit hilang saat dilap?', 'P07', 1.0),
+    ('G32', 'Apakah mulut bayi tampak merah?', 'P07', 0.4),
+    ('G33', 'Apakah bayi melepas puting karena mulutnya perih?', 'P07', 0.4),
+    ('G34', 'Apakah kulit bayi tampak kuning?', 'P08', 1.0),
+    ('G35', 'Apakah bagian putih mata bayi kuning?', 'P08', 1.0),
+    ('G36', 'Apakah bayi sangat mengantuk?', 'P08', 0.4),
+    ('G37', 'Apakah bayi sulit dibangunkan untuk menyusu?', 'P08', 0.6),
+    ('G38', 'Apakah urine bayi berwarna kuning pekat?', 'P08', 0.4),
 ]
 
-# Tanda bahaya yang relevan dengan penyakit terpilih
-TB_PER_PENYAKIT = {
-    "P01": ["TB01", "TB02", "TB04"],
-    "P02": ["TB02", "TB03", "TB04"],
-    "P03": ["TB02", "TB04"],
-    "P04": ["TB02", "TB04"],
-    "P05": ["TB02", "TB04"],
-    "P06": ["TB02", "TB04"],
-    "P07": ["TB04"],
-    "P08": ["TB04", "TB05", "TB06", "TB07", "TB08"],
+def urutan(*nomor):
+    return [f"G{n:02d}" for n in nomor]
+
+
+KELOMPOK = {
+    "Napas dan hidung": urutan(*range(1, 6)),
+    "Suhu tubuh": urutan(*range(6, 11)),
+    "BAB dan perut": urutan(*range(11, 16), *range(24, 29)),
+    "Kulit": urutan(*range(16, 24)),
+    "Mulut": urutan(*range(29, 34)),
+    "Warna kuning dan kondisi bayi": urutan(*range(34, 39)),
 }
 
-
-@st.cache_data
-def muat():
-    """Muat CSV jika tersedia dan valid; jika kosong/beda kolom, gunakan data bawaan."""
-    nama_map = {k: v["nama"] for k, v in PENYAKIT_BAWAAN.items()}
-    deskripsi_map = {k: v["deskripsi"] for k, v in PENYAKIT_BAWAAN.items()}
-    saran_map = {k: v["saran"] for k, v in PENYAKIT_BAWAAN.items()}
-    tanya_map = dict(GEJALA_BAWAAN)
-
-    try:
-        g_df, p_df, r_df = muat_data()
-    except Exception:
-        g_df = pd.DataFrame(
-            [{"kode": k, "pertanyaan": t} for k, t in GEJALA_BAWAAN.items()]
-        )
-        p_df = pd.DataFrame(
-            [
-                {
-                    "kode": k,
-                    "nama": v["nama"],
-                    "deskripsi": v["deskripsi"],
-                    "saran": v["saran"],
-                }
-                for k, v in PENYAKIT_BAWAAN.items()
-            ]
-        )
-        r_df = pd.DataFrame(
-            RULE_BAWAAN, columns=["aturan", "penyakit", "gejala", "cf_pakar"]
-        )
-        return g_df, p_df, r_df, nama_map, deskripsi_map, saran_map, tanya_map
-
-    if not p_df.empty and "kode" in p_df.columns:
-        for row in p_df.itertuples():
-            kode = str(getattr(row, "kode", "")).strip()
-            if not kode:
-                continue
-            if hasattr(row, "nama") and pd.notna(row.nama) and str(row.nama).strip():
-                nama_map[kode] = str(row.nama).strip()
-            if hasattr(row, "deskripsi") and pd.notna(row.deskripsi) and str(row.deskripsi).strip():
-                deskripsi_map[kode] = str(row.deskripsi).strip()
-            if hasattr(row, "saran") and pd.notna(row.saran) and str(row.saran).strip():
-                saran_map[kode] = str(row.saran).strip()
-
-    if not g_df.empty and "kode" in g_df.columns:
-        for row in g_df.itertuples():
-            kode = str(getattr(row, "kode", "")).strip()
-            if not kode:
-                continue
-            teks = None
-            for col in ("pertanyaan", "gejala", "nama"):
-                if hasattr(row, col) and pd.notna(getattr(row, col)) and str(getattr(row, col)).strip():
-                    teks = str(getattr(row, col)).strip()
-                    break
-            if teks:
-                if not teks.lower().startswith("apakah"):
-                    teks = f"Apakah bayi mengalami {teks[0].lower() + teks[1:]}?"
-                tanya_map[kode] = teks
-
-    if r_df.empty or not {"penyakit", "gejala", "cf_pakar"}.issubset(r_df.columns):
-        r_df = pd.DataFrame(
-            RULE_BAWAAN, columns=["aturan", "penyakit", "gejala", "cf_pakar"]
-        )
-    else:
-        r_df = r_df.copy()
-        r_df["penyakit"] = r_df["penyakit"].astype(str).str.strip()
-        r_df["gejala"] = r_df["gejala"].astype(str).str.strip()
-        r_df["cf_pakar"] = pd.to_numeric(r_df["cf_pakar"], errors="coerce").fillna(0.0)
-
-    return g_df, p_df, r_df, nama_map, deskripsi_map, saran_map, tanya_map
+BAHAYA = [
+    "Apakah usia bayi di bawah 3 bulan dan suhunya 38°C atau lebih?",
+    "Apakah bayi sesak napas atau bibirnya kebiruan?",
+    "Apakah bayi sangat lemas, tidak mau menyusu, atau kejang?",
+    "Apakah popoknya jauh lebih jarang basah?",
+    "Apakah kuning muncul pada hari pertama setelah lahir?",
+]
+PILIHAN = {"Tidak": 0.0, "Kurang yakin": 0.4, "Cukup yakin": 0.6, "Yakin": 0.8, "Sangat yakin": 1.0}
+PERINGATAN = "Segera bawa bayi ke dokter atau IGD."
 
 
-gejala, penyakit, rule, NAMA, DESKRIPSI, SARAN, TANYA_GEJALA = muat()
-URUTAN_PENYAKIT = list(PENYAKIT_BAWAAN.keys())
-if not penyakit.empty and "kode" in penyakit.columns:
-    dari_csv = [str(k).strip() for k in penyakit["kode"].dropna() if str(k).strip() in NAMA]
-    if dari_csv:
-        URUTAN_PENYAKIT = dari_csv
-
-SAPAAN = (
-    "Halo! Saya chatbot pakar yang membantu memberikan **informasi awal** tentang "
-    "penyakit umum pada bayi menggunakan metode **Certainty Factor**. "
-    "Hasil konsultasi bukan pengganti pemeriksaan dokter."
-)
+def hitung_cf(jawaban):
+    """CF gejala = CF pakar x CF user, lalu dikombinasikan per penyakit."""
+    hasil = {}
+    for kode, _, p, cf_pakar in GEJALA:
+        cf = cf_pakar * jawaban.get(kode, 0.0)
+        lama = hasil.get(p, 0.0)
+        hasil[p] = lama + cf * (1 - lama)
+    return sorted([(p, v) for p, v in hasil.items() if v > 0], key=lambda x: -x[1])
 
 
-def format_usia(nilai):
-    """Ubah float usia ke format tampilan Indonesia (misal 1.5 -> '1,5 bulan')."""
-    if nilai == 0:
-        return "di bawah 1 bulan"
-    angka = f"{nilai:g}".replace(".", ",")
-    return f"{angka} bulan"
-
-
-def daftar_tb_aktif(kode_penyakit):
-    """Kembalikan dict {kode_tb: teks} sesuai penyakit terpilih."""
-    if not kode_penyakit or kode_penyakit == "SEMUA":
-        return PERTANYAAN_TANDA_BAHAYA
-    kode_terpilih = TB_PER_PENYAKIT.get(kode_penyakit, list(PERTANYAAN_TANDA_BAHAYA.keys()))
-    return {k: PERTANYAAN_TANDA_BAHAYA[k] for k in kode_terpilih if k in PERTANYAAN_TANDA_BAHAYA}
-
-
-def susun_antrian_penyakit(kode_penyakit):
-    """Ambil daftar kode gejala sesuai penyakit yang dipilih pada rule base."""
-    if kode_penyakit == "SEMUA":
-        terkait = rule["gejala"].dropna().unique().tolist()
-    else:
-        terkait = rule.loc[rule["penyakit"] == kode_penyakit, "gejala"].dropna().unique().tolist()
-
-    urutan_valid = [k for k in TANYA_GEJALA.keys() if k in terkait]
-    return urutan_valid if urutan_valid else list(TANYA_GEJALA.keys())[:5]
-
-
-# ---------- State & Alur ----------
-def reset():
-    s = st.session_state
-    s.pesan = [("assistant", SAPAAN)]
-    s.tahap = "profil"
-    s.nama_pasien = ""
-    s.usia = 0.0
-    s.kode_penyakit = None
-    s.tb = {}
-    s.jawaban = {}
-    s.antrian = []
-    s.idx = 0
-    s.skor = {}
-    s.input_nama = ""
-    s.input_usia = "0"
-    for kode in PERTANYAAN_TANDA_BAHAYA:
-        s[f"tb_{kode}"] = False
-
-
-def keluar_konsultasi():
-    """Keluar dari sesi konsultasi aktif dan kembali ke halaman awal."""
-    reset()
-
-
-def tambah(peran, teks):
-    st.session_state.pesan.append((peran, teks))
-
-
-def kirim_profil():
-    s = st.session_state
-    teks_input = str(s.input_usia).strip().replace(",", ".")
-    try:
-        nilai_usia = float(teks_input)
-        if nilai_usia < 0 or nilai_usia > 24:
-            st.error("Masukkan usia bayi antara 0 sampai 24 bulan (contoh: 1,5 atau 2.5).")
-            return
-    except ValueError:
-        st.error("Format usia tidak valid. Masukkan angka seperti 0, 1.5, atau 2,5.")
-        return
-
-    s.nama_pasien = s.input_nama.strip() or "Bayi"
-    s.usia = nilai_usia
-    usia_teks = format_usia(s.usia)
-    tambah("user", f"Nama: **{s.nama_pasien}** | Usia: **{usia_teks}**")
-    tambah("assistant", "Silakan pilih penyakit yang ingin dikonsultasikan:")
-    s.tahap = "pilih_penyakit"
-
-
-def pilih_penyakit(kode):
-    s = st.session_state
-    s.kode_penyakit = kode
-    s.jawaban = {}
-    for k in PERTANYAAN_TANDA_BAHAYA:
-        s[f"tb_{k}"] = False
-    label = "Semua Penyakit" if kode == "SEMUA" else NAMA[kode]
-    tambah("user", f"Pilih Penyakit: **{label}**")
-    tambah(
-        "assistant",
-        f"Sebelum mulai tanya gejala untuk **{label}**, centang **tanda bahaya** jika ada pada bayi, "
-        "atau langsung tekan **Lanjut**.",
-    )
-    s.tahap = "tb"
-
-
-def kirim_tb():
-    s = st.session_state
-    tb_aktif = daftar_tb_aktif(s.kode_penyakit)
-    s.tb = {k: bool(s.get(f"tb_{k}", False)) for k in tb_aktif}
-    dipilih = [tb_aktif[k] for k, v in s.tb.items() if v]
-    tambah("user", "Tanda bahaya: " + ("; ".join(dipilih) if dipilih else "tidak ada"))
-
-    darurat = [p for t, p in cek_tanda_bahaya(s.usia, {}, s.tb) if t == "darurat"]
-    if darurat:
-        tambah(
-            "assistant",
-            "**Peringatan Darurat:** kondisi yang dicentang termasuk tanda bahaya. "
-            "Sebaiknya segera bawa bayi ke fasilitas kesehatan atau IGD.",
-        )
-
-    s.antrian = susun_antrian_penyakit(s.kode_penyakit)
-    s.idx = 0
-    s.tahap = "tanya"
-    kode_g = s.antrian[0]
-    prefix = "" if s.kode_penyakit == "SEMUA" else f"**[{NAMA[s.kode_penyakit]}]** "
-    tambah("assistant", f"{prefix}{TANYA_GEJALA[kode_g]}")
-
-
-def jawab(pilihan):
-    s = st.session_state
-    kode_g = s.antrian[s.idx]
-    tambah("user", pilihan)
-    s.jawaban[kode_g] = CF_USER.get(pilihan, 0.0)
-    s.idx += 1
-
-    if s.idx >= len(s.antrian):
-        selesai()
-    else:
-        berikutnya = s.antrian[s.idx]
-        prefix = "" if s.kode_penyakit == "SEMUA" else f"**[{NAMA[s.kode_penyakit]}]** "
-        tambah("assistant", f"{prefix}{TANYA_GEJALA[berikutnya]}")
-
-
-def selesai():
-    s = st.session_state
-    skor = hitung_cf(s.jawaban, rule)
-    terpilih = pilih_hasil(skor)
-    peringatan = cek_tanda_bahaya(s.usia, s.jawaban, s.tb)
-    s.skor = skor
-    tambah("assistant", susun_laporan(terpilih, peringatan))
-    tambah("assistant", "Apakah Anda ingin konsultasi penyakit lain?")
-    s.tahap = "hasil"
-
-
-def susun_laporan(terpilih, peringatan):
-    bagian = []
-    if peringatan:
-        baris = ["**Tanda bahaya yang terdeteksi:**"]
-        for tingkat, pesan in peringatan:
-            tindak = "Segera ke fasilitas kesehatan/IGD" if tingkat == "darurat" else "Periksa ke dokter"
-            baris.append(f"- {pesan} (*{tindak}*)")
-        bagian.append("\n".join(baris))
-
-    if not terpilih:
-        bagian.append(
-            "**Hasil Analisa:** Gejala yang dijawab belum cukup mencapai ambang keyakinan diagnosa. "
-            "Jika bayi tampak tidak sehat, segera periksakan ke tenaga kesehatan."
-        )
-    else:
-        kode, cf = terpilih[0]
-        baris = [f"**Kemungkinan Terbesar: {NAMA[kode]} ({cf * 100:.1f}%)**"]
-        if len(terpilih) > 1:
-            lain = ", ".join(f"{NAMA[k]} ({v * 100:.1f}%)" for k, v in terpilih[1:])
-            baris.append(f"Kemungkinan lain: {lain}.")
-        baris.append(f"\n{DESKRIPSI.get(kode, '')}")
-        baris.append(f"\n**Saran awal:** {SARAN.get(kode, '')}")
-        bagian.append("\n".join(baris))
-
-    bagian.append(
-        "_Informasi ini bersifat awal berdasarkan sistem pakar dan bukan pengganti pemeriksaan dokter._"
-    )
-    return "\n\n".join(bagian)
-
-
-def lanjut_konsultasi():
-    s = st.session_state
-    s.jawaban = {}
-    s.antrian = []
-    s.idx = 0
-    s.kode_penyakit = None
-    tambah("user", "Ya, lanjut")
-    tambah("assistant", "Silakan pilih penyakit lain yang ingin dikonsultasikan:")
-    s.tahap = "pilih_penyakit"
-
-
-if "tahap" not in st.session_state:
-    reset()
 s = st.session_state
 
-# ---------- Tampilan ----------
-st.markdown(
-    """
-    <div class="header-hijau">
-        <h1>👶 Konsultasi Pakar Penyakit Bayi</h1>
-        <p>Sistem Pakar Diagnosa Awal dengan Metode Forward Chaining & Certainty Factor</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
 
-if s.tahap != "profil":
-    usia_info = format_usia(s.usia)
-    topik_info = "Semua Penyakit" if s.kode_penyakit == "SEMUA" else NAMA.get(s.kode_penyakit, "-")
-    st.markdown(
-        f'<div class="info-pasien">🌿 <b>Pasien:</b> {s.nama_pasien} &nbsp;|&nbsp; '
-        f'<b>Usia:</b> {usia_info} &nbsp;|&nbsp; <b>Topik:</b> {topik_info}</div>',
-        unsafe_allow_html=True,
-    )
+def ke(halaman, **data):
+    s.update(data, halaman=halaman)
 
-if s.tahap == "tanya" and s.antrian:
-    st.progress(
-        min((s.idx + 1) / len(s.antrian), 1.0),
-        text=f"Pertanyaan {min(s.idx + 1, len(s.antrian))} dari {len(s.antrian)}",
-    )
 
-for peran, teks in s.pesan:
-    with st.chat_message(peran):
-        st.markdown(teks)
+def tombol(teks, halaman, **data):
+    st.button(teks, on_click=ke, args=(halaman,), kwargs=data,
+              use_container_width=True, type="primary")
 
-if s.tahap == "profil":
-    with st.form("form_profil"):
-        st.text_input("Nama Bayi / Orang Tua", placeholder="Contoh: Bayi Raka", key="input_nama")
-        st.text_input(
-            "Usia Bayi (bulan, isi 0 jika < 1 bulan)",
-            placeholder="Contoh: 0, 1.5, atau 2,5",
-            key="input_usia",
-        )
-        st.form_submit_button("Mulai Konsultasi", on_click=kirim_profil, use_container_width=True)
 
-elif s.tahap == "pilih_penyakit":
-    st.markdown("**Daftar Penyakit Bayi:**")
-    for kode in URUTAN_PENYAKIT:
-        st.button(
-            NAMA[kode].upper(),
-            key=f"btn_p_{kode}",
-            on_click=pilih_penyakit,
-            args=(kode,),
-            use_container_width=True,
-        )
-    st.button(
-        "SEMUA GEJALA (DIAGNOSA UMUM)",
-        key="btn_p_semua",
-        on_click=pilih_penyakit,
-        args=("SEMUA",),
-        use_container_width=True,
-    )
-    st.button("Exit", key="btn_exit_pilih_penyakit", on_click=keluar_konsultasi, use_container_width=True)
+st.set_page_config(page_title="Sistem Pakar Kesehatan Bayi")
+st.markdown("""<style>
+.stButton button, .stFormSubmitButton button {background:#15803d; border-color:#126b33; color:white; padding:0.8rem}
+.stButton button:hover, .stFormSubmitButton button:hover {background:#126b33; border-color:#126b33; color:white}
+</style>""", unsafe_allow_html=True)
+s.setdefault("halaman", "menu")
+st.title("Sistem Pakar Kesehatan Bayi")
 
-elif s.tahap == "tb":
-    tb_aktif = daftar_tb_aktif(s.kode_penyakit)
-    label_p = "Semua Penyakit" if s.kode_penyakit == "SEMUA" else NAMA.get(s.kode_penyakit, "")
-    st.markdown(
-        f'<div class="kartu-pertanyaan">'
-        f'<div class="header-pertanyaan"><span>Tanda Bahaya — {label_p}</span>'
-        f'<span class="badge-pertanyaan">Tahap Awal</span></div>'
-        f'Centang kondisi tanda bahaya yang muncul pada bayi sesuai penyakit yang dipilih.</div>',
-        unsafe_allow_html=True,
-    )
-    with st.form("form_tb"):
-        for kode, teks in tb_aktif.items():
-            st.checkbox(teks, key=f"tb_{kode}")
-        st.form_submit_button("Lanjut ke Pertanyaan Gejala", on_click=kirim_tb, use_container_width=True)
-    st.button("Exit", key="btn_exit_tb_bawah_lanjut", on_click=keluar_konsultasi, use_container_width=True)
+if s.halaman == "menu":
+    st.write("Halo, Bunda/Ayah. Sistem akan membantu memperkirakan kondisi si kecil dari keluhannya.")
+    tombol("Mulai Diagnosa", "bahaya", i=0, bahaya=False)
+    tombol("Exit", "keluar")
 
-elif s.tahap == "tanya":
-    kode_g = s.antrian[s.idx]
-    label_p = "Semua Penyakit" if s.kode_penyakit == "SEMUA" else NAMA.get(s.kode_penyakit, "")
-    st.markdown(
-        f'<div class="kartu-pertanyaan">'
-        f'<div class="header-pertanyaan"><span>Pertanyaan Gejala — {label_p}</span>'
-        f'<span class="badge-pertanyaan">{s.idx + 1} / {len(s.antrian)}</span></div>'
-        f'Pilih tingkat keyakinan jawaban Anda untuk pertanyaan di atas.</div>',
-        unsafe_allow_html=True,
-    )
+elif s.halaman == "bahaya":
+    st.caption(f"Cek tanda bahaya {s.i + 1}/{len(BAHAYA)}")
+    st.subheader(BAHAYA[s.i])
+    tombol("Ya", "darurat", bahaya=True)
+    if s.i + 1 < len(BAHAYA):
+        tombol("Tidak", "bahaya", i=s.i + 1)
+    else:
+        tombol("Tidak", "keluhan")
+    tombol("Menu Utama", "menu")
 
-    pilihan = ["Ya", "Ragu-ragu", "Tidak"]
-    for kolom, p in zip(st.columns(len(pilihan)), pilihan):
-        kolom.button(p, key=f"btn_j_{s.idx}_{p}", on_click=jawab, args=(p,), use_container_width=True)
+elif s.halaman == "darurat":
+    st.error(PERINGATAN)
+    tombol("Lanjutkan ke keluhan", "keluhan")
+    tombol("Menu Utama", "menu")
 
-    st.button("Exit", key=f"btn_exit_bawah_{s.idx}", on_click=keluar_konsultasi, use_container_width=True)
+elif s.halaman == "keluhan":
+    st.subheader("Apa keluhan si kecil?")
+    st.write("Buka kelompok keluhan, lalu pilih tingkat keyakinan. Yang tidak dialami biarkan \"Tidak\".")
+    jawaban = {}
+    with st.form("form_keluhan"):
+        for kelompok, kode_list in KELOMPOK.items():
+            with st.expander(kelompok):
+                for kode, tanya, _, _ in GEJALA:
+                    if kode in kode_list:
+                        pilihan = st.selectbox(tanya, list(PILIHAN), key=kode)
+                        jawaban[kode] = PILIHAN[pilihan]
+        kirim = st.form_submit_button("Lihat Hasil Diagnosa", type="primary", use_container_width=True)
+    if kirim:
+        ke("hasil", jawaban=jawaban)
+        st.rerun()
+    tombol("Menu Utama", "menu")
 
-else:  # hasil
-    with st.expander("Lihat rincian perhitungan Certainty Factor"):
-        tabel = pd.DataFrame(
-            {
-                "Kode": list(s.skor.keys()),
-                "Penyakit": [NAMA.get(k, k) for k in s.skor.keys()],
-                "Keyakinan (%)": [round(v * 100, 1) for v in s.skor.values()],
-            }
-        )
-        st.dataframe(tabel, hide_index=True, use_container_width=True)
+elif s.halaman == "hasil":
+    if s.bahaya:
+        st.error(PERINGATAN)
+    hasil = hitung_cf(s.jawaban)
+    if hasil:
+        st.subheader("Kemungkinan penyakit")
+        for p, v in hasil[:3]:
+            st.write(f"**{PENYAKIT[p]}** ({v * 100:.1f}%)")
+            st.progress(min(v, 1.0))
+    else:
+        st.write("Tidak ada gejala yang cocok. Jika si kecil tetap tampak tidak sehat, periksakan ke dokter.")
+    tombol("Menu Utama", "menu")
 
-    st.button("Ya, lanjut", key="btn_lanjut_ya", on_click=lanjut_konsultasi, use_container_width=True)
-    st.button("Tidak, selesai", key="btn_lanjut_tidak", on_click=reset, use_container_width=True)
-    st.button("Exit", key="btn_exit_hasil", on_click=keluar_konsultasi, use_container_width=True)
+else:
+    st.write("Terima kasih, Bunda/Ayah. Semoga si kecil sehat selalu.")
+    tombol("Kembali ke Menu", "menu")
+
+st.caption("Hasil hanya perkiraan, bukan diagnosis. Periksakan ke dokter atau bidan.")
