@@ -78,8 +78,8 @@ KATEGORI = {
 BAHAYA = [
     "Apakah usia bayi di bawah 3 bulan dan suhunya 38°C atau lebih?",
     "Apakah bayi sesak napas atau bibirnya kebiruan?",
-    "Apakah bayi sangat lemas, tidak mau menyusu, atau kejang?",
-    "Apakah popoknya jauh lebih jarang basah?",
+    "Apakah bayi sangat lemas, tidak mau menyusu, kejang, atau popoknya jauh lebih jarang basah?",
+    "Apakah popoknya sering basah?",
     "Apakah kuning muncul pada hari pertama setelah lahir?",
 ]
 # Kemungkinan penyebab, urutannya sama dengan daftar BAHAYA
@@ -95,12 +95,11 @@ PENYEBAB = [
         'Demam',
         'Pneumonia (infeksi paru)',
         'Sariawan jamur (hanya bisa membuat malas menyusu, tidak menyebabkan lemas berat atau kejang)',
+        'Dehidrasi (kekurangan cairan)',
     ],
     [
-        'Dehidrasi karena diare atau muntah',
-        'Kurang asupan ASI atau susu',
-        'Demam atau cuaca sangat panas',
-        'Gangguan ginjal atau saluran kemih',
+        'Ruam popok',
+        'Biang keringat',
     ],
     [
         'Ketidakcocokan golongan darah ibu dan bayi',
@@ -159,7 +158,7 @@ if s.halaman == "menu":
 elif s.halaman == "bahaya":
     st.caption(f"Cek tanda bahaya {s.i + 1}/{len(BAHAYA)}")
     st.subheader(BAHAYA[s.i])
-    tombol("Ya", "darurat", bahaya=True)
+    tombol("Ya", "darurat", bahaya=s.i != 3)  # popok basah bukan tanda bahaya
     if s.i + 1 < len(BAHAYA):
         tombol("Tidak", "bahaya", i=s.i + 1)
     else:
@@ -167,10 +166,20 @@ elif s.halaman == "bahaya":
     tombol("Menu Utama", "menu")
 
 elif s.halaman == "darurat":
-    st.error(PERINGATAN)
+    if s.i == 3:  # popok sering basah: hanya informasi
+        st.info(
+            "Popok sering basah itu normal. Tetapi kalau lama tidak diganti atau area popok "
+            "lembap, bisa muncul keluhan di bawah ini."
+        )
+    else:
+        st.error(PERINGATAN)
     st.subheader("Kemungkinan penyebab")
     st.markdown("\n".join(f"- {x}" for x in PENYEBAB[s.i]))
-    tombol("Lanjutkan pertanyaan", "kategori")
+    if s.i == 3:
+        st.write("Untuk memastikan, lanjutkan lalu pilih keluhan **Masalah kulit**.")
+        tombol("Lanjutkan pertanyaan", "bahaya", i=4)
+    else:
+        tombol("Lanjutkan pertanyaan", "kategori")
     tombol("Menu Utama", "menu")
 
 elif s.halaman == "kategori":
