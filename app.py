@@ -75,12 +75,7 @@ BAHAYA = [
 # Kemungkinan penyebab, urutannya sama dengan daftar BAHAYA
 PENYEBAB = [
     [
-        'Infeksi virus',
-        'Infeksi saluran kemih',
-        'Pneumonia (infeksi paru)',
-        'Sepsis (infeksi darah)',
-        'Meningitis (infeksi selaput otak)',
-        'Kepanasan karena pakaian atau bedong terlalu tebal',
+        "Demam atau pneumonia (infeksi paru)",
     ],
     [
         'Pneumonia (infeksi paru)',
